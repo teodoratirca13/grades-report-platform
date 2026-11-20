@@ -1,0 +1,26 @@
+# CI minimal pentru Etapa 0. Scopul lui acum e să existe check-ul "lint-and-test",
+# ca să-l putem cere obligatoriu în protecția lui main.
+# La Etapa 1 (pasul 10) adaugi scripturile reale "lint", "test" și "build" în package.json,
+# iar workflow-ul le va rula automat, fără modificări aici.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]      # rulează la fiecare PR spre main (cerința din contracte)
+  push:
+    branches: [main]      # și după fiecare merge în main
+
+jobs:
+  lint-and-test:          # ATENȚIE: numele ăsta devine numele check-ului cerut în protecție.
+    name: lint-and-test   # Dacă îl schimbi mai târziu, main va aștepta un check care nu mai vine.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5          # descarcă codul
+      - uses: actions/setup-node@v5        # instalează Node...
+        with:
+          node-version-file: .nvmrc        # ...exact versiunea din .nvmrc, aceeași ca la voi
+          cache: npm                       # păstrează pachetele între rulări, ca CI-ul să fie mai rapid
+      - run: npm ci                        # instalare exactă după package-lock.json
+      - run: npm run lint --if-present     # --if-present: nu pică dacă scriptul încă nu există
+      - run: npm test --if-present
+      - run: npm run build --if-present    # contractele cer și build-ul clientului; vine mai târziu

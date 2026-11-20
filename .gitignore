@@ -1,0 +1,23 @@
+# Dependențe: se reinstalează cu npm ci, nu se pun în Git
+node_modules/
+
+# Contracte → Configurație: baza de date și fișierele încărcate nu ajung niciodată în Git
+data/
+
+# Siguranță în plus: fișierele SQLite (în modul WAL apar și -wal / -shm)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Secrete: .env NU intră în Git; .env.example DA (e alt nume, deci nu e ignorat)
+.env
+
+# Artefacte generate
+coverage/
+client/dist/
+*.log
+
+# Editor / sistem
+.idea/
+.vscode/
+.DS_Store
