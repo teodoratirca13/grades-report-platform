@@ -4,5 +4,32 @@
   "type": "module",
   "engines": {
     "node": ">=26 <27"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "client",
+    "mock-notifications"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "migrate": "npm run migrate -w @catalog/server"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^5.1.1",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "vitest": "^5.1.1"
+  },
+  "allowScripts": {
+    "sqlite3@6.0.1": true
   }
 }

@@ -21,3 +21,6 @@ client/dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Documentație locală: nu se pune în Git
+Documentatie/
