@@ -1,0 +1,13 @@
+{
+  "name": "@catalog/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./constants.js": "./constants.js",
+    "./csv.js": "./csv.js"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3"
+  }
+}
