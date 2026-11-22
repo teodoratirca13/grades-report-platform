@@ -61,5 +61,12 @@ export default [
       ],
     },
   },
+  {
+    files: ['client/**/*.jsx'],
+    languageOptions: {
+      globals: { ...globals.browser },
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
   prettier,
 ];
