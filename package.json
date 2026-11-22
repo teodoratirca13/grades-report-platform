@@ -18,7 +18,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "migrate": "npm run migrate -w @catalog/server"
+    "migrate": "npm run migrate -w @catalog/server",
+    "seed": "node scripts/seed.js",
+    "csv": "node scripts/generate-csv.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

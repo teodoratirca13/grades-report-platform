@@ -13,8 +13,60 @@ nvm use                 # Node din .nvmrc
 cp .env.example .env    # configurația locală (nu intră în Git)
 npm install             # instalează toate workspace-urile
 npm run migrate         # creează baza de date în data/catalog.sqlite
-npm test                # testele (shared + server)
+npm test                # testele (shared, server, scripts)
+npm run seed            # opțional: date de dezvoltare (recreează baza de la zero)
 ```
+
+## Date de dezvoltare (seed)
+
+```bash
+npm run seed -- --seed 42 --grades 200000   # valorile implicite; --students 8000 e opțional
+```
+
+Seed-ul **șterge** baza din `DATABASE_PATH` și o recreează (migrări + date); refuză să ruleze cu
+`NODE_ENV=production`. Datele sunt deterministe: aceeași sămânță dă aceleași note (PRNG
+`mulberry32`, nu `Math.random()`). Ce creează:
+
+- 8.000 de studenți (matricol `IE10000`…), în grupe de 30, pe anii 1–3;
+- 60 de discipline (3 ani × 2 semestre × 10), câte 10 pentru fiecare profesor;
+- sesiunile 2025-2026 (încheiate) și 2026-2027 (viitoare);
+- notele, toate în sesiunile 2025-2026 (IARNA, VARA, apoi RESTANTE), deținute de un import sintetic
+  `COMPLETED` al adminului, cu rândurile 2 … N + 1.
+
+Fișierele CSV de test trebuie să folosească sesiuni 2025-2026, altfel datele de examen ar fi în
+viitor (`DATE_IN_FUTURE`).
+
+### Fișiere CSV de test
+
+Generatorul citește catalogul din baza de date, deci rulează după `npm run seed`. Fișierele ajung în
+`data/csv/` (ignorat de Git), fiecare cu un `<nume>.expected.json` alături: câte rânduri sunt
+invalide și ce cod de eroare trebuie să dea workerul pe fiecare.
+
+```bash
+npm run csv -- --samples          # setul standard (vezi mai jos)
+npm run csv -- --rows 1000 --error-rate 0.03 --delimiter semicolon --partition 2/5 \
+               [--professor profesor1@catalog.test] [--seed 42] [--bom] [--crlf] [--out f.csv]
+```
+
+- rândurile valide au chei (student + disciplină + sesiune) care **nu** există în catalog, doar în
+  sesiuni încheiate;
+- `--partition k/n`: aceeași sămânță dă partiții cu chei disjuncte (scenariul cu 5 importuri
+  simultane);
+- `--error-rate`: procentul exact de rânduri invalide, cu erorile din Contractul CSV;
+- `--professor`: rândurile valide folosesc doar disciplinele acelui profesor (plus câteva
+  `NOT_DISCIPLINE_OWNER` printre cele invalide).
+
+Setul standard: `valid-virgula`, `valid-punct-virgula` (cu BOM și CRLF, ca din Excel), `erori-3`,
+`erori-10`, `mare-100k`, `partitie-1-din-5` … `partitie-5-din-5`, `profesor`.
+
+### Conturi de dezvoltare
+
+Există doar în seed; parolele sunt doar pentru dezvoltare.
+
+| Rol      | Email                                               | Parolă             | Discipline |
+| -------- | --------------------------------------------------- | ------------------ | ---------- |
+| Admin    | `admin@catalog.test`                                | `admin-dev-123`    | —          |
+| Profesor | `profesor1@catalog.test` … `profesor6@catalog.test` | `profesor-dev-123` | 10 fiecare |
 
 ## Scripturi
 
@@ -27,6 +79,8 @@ npm test                # testele (shared + server)
 | `npm run format`          | formatează codul cu Prettier                   |
 | `npm run migrate`         | aplică migrările noi                           |
 | `npm run migrate -- down` | anulează ultima migrare                        |
+| `npm run seed`            | recreează baza cu date de dezvoltare           |
+| `npm run csv`             | generează fișiere CSV de test                  |
 
 ## Note pentru cod care scrie în baza de date
 

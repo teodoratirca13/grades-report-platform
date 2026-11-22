@@ -26,6 +26,14 @@ export default defineConfig({
           env: testEnv,
         },
       },
+      {
+        test: {
+          name: 'scripts',
+          include: ['scripts/**/*.test.js'],
+          environment: 'node',
+          env: testEnv,
+        },
+      },
     ],
     coverage: {
       provider: 'v8',
