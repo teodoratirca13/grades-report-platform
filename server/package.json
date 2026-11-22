@@ -4,11 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "migrate": "node src/db/migrate.js"
+    "migrate": "node src/db/migrate.js",
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
   },
   "dependencies": {
     "@catalog/shared": "*",
     "bcryptjs": "^3.0.3",
+    "express": "^5.3.0",
     "sequelize": "^6.37.8",
     "sqlite3": "^6.0.1",
     "umzug": "^3.8.3",

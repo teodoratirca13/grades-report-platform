@@ -12,6 +12,8 @@
     "mock-notifications"
   ],
   "scripts": {
+    "dev": "npm run dev -w @catalog/server",
+    "start": "npm run start -w @catalog/server",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -29,6 +31,7 @@
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
+    "supertest": "^7.3.2",
     "vitest": "^5.1.1"
   },
   "allowScripts": {

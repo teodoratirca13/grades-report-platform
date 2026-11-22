@@ -42,6 +42,7 @@ export default defineConfig({
         '**/*.test.js',
         'server/src/db/migrations/**',
         'server/src/db/migrate.js',
+        'server/src/index.js',
         'server/src/db/seed/**',
       ],
       reporter: ['text', 'html'],
