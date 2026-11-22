@@ -27,7 +27,10 @@ export const envSchema = z
     JWT_SECRET: z
       .string({ message: 'lipsește (minimum 32 de caractere)' })
       .min(32, 'trebuie să aibă minimum 32 de caractere'),
-    JWT_EXPIRES_IN: z.string().min(1).default('8h'),
+    JWT_EXPIRES_IN: z
+      .string()
+      .regex(/^[1-9][0-9]*[smhd]$/, 'trebuie să fie o durată ca 8h, 30m, 1d sau 3600s')
+      .default('8h'),
     COOKIE_SECURE: bool(false),
 
     UPLOAD_DIR: z.string().min(1).default('./data/uploads'),

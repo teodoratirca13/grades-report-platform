@@ -4,6 +4,9 @@
 import { z } from 'zod';
 import { LIMITS } from '@catalog/shared/constants.js';
 
+/** Endpoint fără parametri de query: orice parametru trimis e necunoscut (400). */
+export const noQuery = z.object({});
+
 /** Id întreg pozitiv, primit ca text (rută sau query). */
 export const id = z
   .string()

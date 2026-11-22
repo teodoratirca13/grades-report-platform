@@ -3,6 +3,7 @@
 //
 // createApp nu pornește serverul și nu deschide baza de date: le primește, ca testele să poată
 // construi aplicația pe o bază temporară (supertest), fără port.
+import cookieParser from 'cookie-parser';
 import express from 'express';
 import { silentLogger } from '../logger.js';
 import { createErrorHandler, notFoundHandler } from './middleware/error-handler.js';
@@ -24,6 +25,7 @@ export function createApp({ config, db, logger = silentLogger }) {
   app.set('query parser', 'simple'); // ?status=A,B rămâne text; listele le desparte schema
 
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
+  app.use(cookieParser());
 
   app.use(
     '/api',

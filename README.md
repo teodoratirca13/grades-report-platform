@@ -87,6 +87,27 @@ Există doar în seed; parolele sunt doar pentru dezvoltare.
 | `npm run seed`              | recreează baza cu date de dezvoltare                |
 | `npm run csv`               | generează fișiere CSV de test                       |
 
+## Autentificare (pentru client)
+
+- `POST /api/auth/login` cu `{ email, password }` setează cookie-ul `token` (httpOnly, SameSite=Lax,
+  8 ore). Clientul nu citește și nu stochează tokenul: browserul îl trimite singur.
+- În dezvoltare, clientul apelează API-ul prin proxy-ul Vite (aceeași origine), deci cookie-ul
+  merge fără CORS. Cu `fetch`, cererile au nevoie de `credentials: 'include'` doar dacă API-ul e pe
+  altă origine.
+- `GET /api/auth/me` → `{ user }` sau 401; `POST /api/auth/logout` → 204. Orice 401
+  (`UNAUTHENTICATED`) înseamnă: înapoi la pagina de login (capcana C17).
+- Login: maximum 10 încercări pe minut per IP, apoi 429 `RATE_LIMITED`.
+
+## Note pentru rutele API
+
+- Fiecare rută declară `validate({ params, query, body })` (`server/src/api/middleware/validate.js`);
+  valorile validate sunt în `req.validated`. Parametrii necunoscuți dau 400.
+- Rută autentificată: `requireAuth` (din `deps`), apoi `requireRole(ROLE.ADMIN)` pentru admin (403).
+- Un obiect al altcuiva se citește cu `findOwnedOr404(...)` (`server/src/api/authorization.js`): 404,
+  nu 403 (I7).
+- Erorile se aruncă ca `AppError` (`server/src/errors.js`); handler-ul comun produce formatul din
+  Contracte.
+
 ## Note pentru cod care scrie în baza de date
 
 - Tranzacțiile de scriere sunt **IMMEDIATE** (`withImmediateTransaction` / `inWriteTransaction`

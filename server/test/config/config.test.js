@@ -42,7 +42,12 @@ describe('loadConfig (C20)', () => {
       env: 'development',
       port: 3000,
       databasePath: path.join(ROOT_DIR, 'data/catalog.sqlite'),
-      auth: { jwtExpiresIn: '8h', cookieSecure: false, loginRateLimit: 10 },
+      auth: {
+        jwtExpiresIn: '8h',
+        sessionSeconds: 8 * 3600,
+        cookieSecure: false,
+        loginRateLimit: 10,
+      },
       upload: {
         dir: path.join(ROOT_DIR, 'data/uploads'),
         tmpDir: path.join(ROOT_DIR, 'data/tmp'),
@@ -73,6 +78,18 @@ describe('loadConfig (C20)', () => {
     expect(config.port).toBe(8080);
     expect(config.auth.cookieSecure).toBe(true);
     expect(config.worker.invalidThreshold).toBe(0.1);
+  });
+
+  it('validează JWT_EXPIRES_IN și îl transformă în secunde', () => {
+    expect(loadConfig({ JWT_SECRET: SECRET, JWT_EXPIRES_IN: '30m' }).auth.sessionSeconds).toBe(
+      1800,
+    );
+    expect(loadConfig({ JWT_SECRET: SECRET, JWT_EXPIRES_IN: '1d' }).auth.sessionSeconds).toBe(
+      86_400,
+    );
+    expect(problemsOf({ JWT_SECRET: SECRET, JWT_EXPIRES_IN: '8 ore' })).toEqual([
+      expect.stringMatching(/^JWT_EXPIRES_IN/),
+    ]);
   });
 
   it('refuză în producție secretul din .env.example', () => {
