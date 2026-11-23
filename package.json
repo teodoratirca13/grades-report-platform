@@ -22,7 +22,8 @@
     "coverage": "vitest run --coverage",
     "migrate": "npm run migrate -w @catalog/server",
     "seed": "node scripts/seed.js",
-    "csv": "node scripts/generate-csv.js"
+    "csv": "node scripts/generate-csv.js",
+    "build": "npm run build -w @catalog/client"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
