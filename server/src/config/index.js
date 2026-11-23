@@ -56,6 +56,8 @@ export function loadConfig(env = { ...readEnvFile(), ...process.env }) {
     auth: {
       jwtSecret: e.JWT_SECRET,
       jwtExpiresIn: e.JWT_EXPIRES_IN,
+      // Aceeași durată pentru token și cookie, în secunde.
+      sessionSeconds: durationToSeconds(e.JWT_EXPIRES_IN),
       cookieSecure: e.COOKIE_SECURE,
       loginRateLimit: e.LOGIN_RATE_LIMIT,
     },
@@ -81,6 +83,13 @@ export function loadConfig(env = { ...readEnvFile(), ...process.env }) {
     },
     logLevel: e.LOG_LEVEL,
   });
+}
+
+const DURATION_UNITS = { s: 1, m: 60, h: 3600, d: 86_400 };
+
+/** „8h” → 28800 (formatul e verificat de schemă). */
+export function durationToSeconds(value) {
+  return Number(value.slice(0, -1)) * DURATION_UNITS[value.slice(-1)];
 }
 
 function deepFreeze(obj) {

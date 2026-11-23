@@ -15,7 +15,11 @@ npm install             # instalează toate workspace-urile
 npm run migrate         # creează baza de date în data/catalog.sqlite
 npm test                # testele (shared, server, scripts)
 npm run seed            # opțional: date de dezvoltare (recreează baza de la zero)
+npm run dev             # API pe http://localhost:3000/api (repornește la modificări)
 ```
+
+Verificare: `curl localhost:3000/api/health` → `{"status":"ok","db":"ok"}`. Serverul refuză
+să pornească dacă lipsesc migrări sau dacă `.env` e invalid (ex. `JWT_SECRET` sub 32 de caractere).
 
 ## Date de dezvoltare (seed)
 
@@ -70,17 +74,39 @@ Există doar în seed; parolele sunt doar pentru dezvoltare.
 
 ## Scripturi
 
-| Comandă                   | Ce face                                        |
-| ------------------------- | ---------------------------------------------- |
-| `npm test`                | rulează toate testele o dată                   |
-| `npm run test:watch`      | testele în mod watch                           |
-| `npm run coverage`        | testele cu raport de coverage (prag 70% / 60%) |
-| `npm run lint`            | ESLint pe tot repozitoriul                     |
-| `npm run format`          | formatează codul cu Prettier                   |
-| `npm run migrate`         | aplică migrările noi                           |
-| `npm run migrate -- down` | anulează ultima migrare                        |
-| `npm run seed`            | recreează baza cu date de dezvoltare           |
-| `npm run csv`             | generează fișiere CSV de test                  |
+| Comandă                     | Ce face                                             |
+| --------------------------- | --------------------------------------------------- |
+| `npm run dev` / `npm start` | pornește API-ul (cu / fără repornire la modificări) |
+| `npm test`                  | rulează toate testele o dată                        |
+| `npm run test:watch`        | testele în mod watch                                |
+| `npm run coverage`          | testele cu raport de coverage (prag 70% / 60%)      |
+| `npm run lint`              | ESLint pe tot repozitoriul                          |
+| `npm run format`            | formatează codul cu Prettier                        |
+| `npm run migrate`           | aplică migrările noi                                |
+| `npm run migrate -- down`   | anulează ultima migrare                             |
+| `npm run seed`              | recreează baza cu date de dezvoltare                |
+| `npm run csv`               | generează fișiere CSV de test                       |
+
+## Autentificare (pentru client)
+
+- `POST /api/auth/login` cu `{ email, password }` setează cookie-ul `token` (httpOnly, SameSite=Lax,
+  8 ore). Clientul nu citește și nu stochează tokenul: browserul îl trimite singur.
+- În dezvoltare, clientul apelează API-ul prin proxy-ul Vite (aceeași origine), deci cookie-ul
+  merge fără CORS. Cu `fetch`, cererile au nevoie de `credentials: 'include'` doar dacă API-ul e pe
+  altă origine.
+- `GET /api/auth/me` → `{ user }` sau 401; `POST /api/auth/logout` → 204. Orice 401
+  (`UNAUTHENTICATED`) înseamnă: înapoi la pagina de login (capcana C17).
+- Login: maximum 10 încercări pe minut per IP, apoi 429 `RATE_LIMITED`.
+
+## Note pentru rutele API
+
+- Fiecare rută declară `validate({ params, query, body })` (`server/src/api/middleware/validate.js`);
+  valorile validate sunt în `req.validated`. Parametrii necunoscuți dau 400.
+- Rută autentificată: `requireAuth` (din `deps`), apoi `requireRole(ROLE.ADMIN)` pentru admin (403).
+- Un obiect al altcuiva se citește cu `findOwnedOr404(...)` (`server/src/api/authorization.js`): 404,
+  nu 403 (I7).
+- Erorile se aruncă ca `AppError` (`server/src/errors.js`); handler-ul comun produce formatul din
+  Contracte.
 
 ## Note pentru cod care scrie în baza de date
 
