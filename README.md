@@ -135,6 +135,37 @@ Există doar în seed; parolele sunt doar pentru dezvoltare.
   `column` e `null` pentru erorile pe tot rândul. `/errors/export` (aceleași filtre) și
   `/api/imports/template` descarcă CSV cu BOM.
 
+## Administrare (pentru client)
+
+Toate rutele de mai jos sunt doar pentru Admin, cu excepția celor marcate „ambele”. Un profesor
+primește 403 pe orice rută de admin (înaintea validării), fără cookie 401. Nu există `DELETE`: un
+cont se dezactivează (`isActive: false`). Listele cu offset întorc `{ items, page, pageSize, total }`;
+POST întoarce 201 cu obiectul creat, PATCH 200 cu obiectul modificat (corp gol → 400 `EMPTY_BODY`).
+
+| Rută                                                  | Parametri / corp                                                                            | Reguli                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `GET /api/users`                                      | `role`, `isActive`, `search` (nume sau email), `sort=name\|email\|createdAt`                | —                                                                                 |
+| `POST /api/users`                                     | `{ email, name, role, password }` (parolă ≥ 8)                                              | 409 `EMAIL_TAKEN`                                                                 |
+| `PATCH /api/users/:id`                                | `{ name?, role?, isActive?, password? }`                                                    | 409 `CANNOT_MODIFY_SELF` (propriul rol / dezactivare), 409 `USER_HAS_DISCIPLINES` |
+| `GET /api/students`                                   | `search` (prefix de matricol sau nume), `groupCode`, `studyYear`, `sort=lastName\|matricol` | —                                                                                 |
+| `POST /api/students`, `PATCH /api/students/:id`       | `{ matricol, lastName, firstName, groupCode, studyYear }`                                   | 409 `MATRICOL_TAKEN`; matricol `IE10234` (normalizat cu majuscule)                |
+| `GET /api/disciplines` (ambele)                       | `studyYear`, `semester`, `professorId` (admin), `search`, `sort=code\|name`                 | profesorul primește doar disciplinele lui                                         |
+| `GET /api/disciplines/:id` (ambele)                   | —                                                                                           | 404 pentru disciplina altui profesor                                              |
+| `POST /api/disciplines`, `PATCH /api/disciplines/:id` | `{ code, name, studyYear, semester, credits, professorId }`                                 | 409 `DISCIPLINE_CODE_TAKEN`; 400 cu `details` `professorId: INVALID_PROFESSOR`    |
+| `GET /api/sessions` (ambele)                          | —                                                                                           | `{ items }`, cele mai recente primele, fără paginare                              |
+| `POST /api/sessions`                                  | `{ academicYear, type, startDate, endDate }`                                                | codul (`2026-2027-IARNA`) îl calculează serverul; 409 `SESSION_CODE_TAKEN`        |
+| `PATCH /api/sessions/:id`                             | `{ startDate?, endDate? }`                                                                  | 409 `SESSION_HAS_GRADES`; 400 `INVALID_RANGE` dacă `endDate < startDate`          |
+
+Obiectele: user `{ id, email, name, role, isActive }`; student `{ id, matricol, lastName, firstName,
+groupCode, studyYear }`; disciplină `{ id, code, name, studyYear, semester, credits, professor: { id,
+name } }`; sesiune `{ id, code, academicYear, type, startDate, endDate }`.
+
+- Dezactivarea unui cont sau schimbarea rolului are efect la următoarea cerere a acelui utilizator.
+- Un profesor titular nu poate fi dezactivat și nici făcut admin: disciplinele lui se realocă întâi
+  (`PATCH /api/disciplines/:id` cu alt `professorId`). Importurile lui vechi rămân ale lui.
+- Valorile unice le verifică indexul UNIQUE din baza de date (`server/src/db/unique.js`), nu un
+  SELECT înainte de INSERT, deci și două cereri simultane primesc corect 201 + 409.
+
 ## Note pentru paginare și exporturi
 
 - Cursorul se face doar cu `server/src/api/pagination.js` (`decodeCursor`, `keysetWhere`,

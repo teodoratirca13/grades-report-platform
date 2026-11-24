@@ -1,14 +1,22 @@
-// Toate rutele API, montate sub /api în app.js. Rutele noi (imports, users…) se adaugă aici și
+// Toate rutele API, montate sub /api în app.js. Rutele noi (reports, grades…) se adaugă aici și
 // primesc din `deps` serviciile și middleware-ul comun (requireAuth).
 import { Router } from 'express';
 import { createAuthService } from '../../services/auth-service.js';
 import { createImportQueryService } from '../../services/import-query-service.js';
 import { createImportStateService } from '../../services/import-state-service.js';
 import { createImportUploadService } from '../../services/import-upload-service.js';
+import { createDisciplineService } from '../../services/discipline-service.js';
+import { createSessionService } from '../../services/session-service.js';
+import { createStudentService } from '../../services/student-service.js';
+import { createUserService } from '../../services/user-service.js';
 import { createRequireAuth } from '../middleware/auth.js';
 import { createAuthRouter } from './auth.js';
+import { createDisciplinesRouter } from './disciplines.js';
 import { createHealthRouter } from './health.js';
 import { createImportsRouter } from './imports.js';
+import { createSessionsRouter } from './sessions.js';
+import { createStudentsRouter } from './students.js';
+import { createUsersRouter } from './users.js';
 
 export function createApiRouter({ config, db, logger }) {
   const { sequelize, models } = db;
@@ -29,6 +37,10 @@ export function createApiRouter({ config, db, logger }) {
     importStateService,
     importUploadService,
     importQueryService: createImportQueryService({ models }),
+    userService: createUserService({ sequelize, models }),
+    studentService: createStudentService({ sequelize, models }),
+    disciplineService: createDisciplineService({ sequelize, models }),
+    sessionService: createSessionService({ sequelize, models }),
     requireAuth: createRequireAuth(authService),
   };
 
@@ -36,5 +48,9 @@ export function createApiRouter({ config, db, logger }) {
   router.use(createHealthRouter(deps));
   router.use(createAuthRouter(deps));
   router.use(createImportsRouter(deps));
+  router.use(createUsersRouter(deps));
+  router.use(createStudentsRouter(deps));
+  router.use(createDisciplinesRouter(deps));
+  router.use(createSessionsRouter(deps));
   return router;
 }
