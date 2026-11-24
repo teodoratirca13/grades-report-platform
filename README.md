@@ -115,3 +115,35 @@ Există doar în seed; parolele sunt doar pentru dezvoltare.
 - În SQL brut, momentele se trimit prin `toSqlDate(date)` (`server/src/db/sql-date.js`), niciodată
   ca `Date` direct în `replacements` și nici cu `datetime('now')`.
 - Starea unui import se schimbă doar prin `server/src/services/import-state-service.js`.
+
+## Upload de importuri (pentru client și worker)
+
+- `POST /api/imports`: `multipart/form-data` cu un singur câmp, `file`, și header-ul
+  `Idempotency-Key` (UUID, generat când utilizatorul alege fișierul și păstrat la retrimiteri, C16).
+  Răspunsul e obiectul import: `202` + `Location` pentru un import nou, `200` cu `duplicate: true`
+  pentru o cerere repetată sau același fișier deja încărcat (neanulat).
+- Ordinea erorilor e fixă: 400 `MISSING_IDEMPOTENCY_KEY` / `VALIDATION_ERROR` → 409
+  `IDEMPOTENCY_KEY_REUSED` → 415 / 413 → 400 `INVALID_CSV_HEADER` / `MALFORMED_CSV` / `EMPTY_FILE`.
+- Obiectul import se construiește doar cu `serializeImport()` (`server/src/api/serializers/import.js`).
+- `GET /api/imports`: `page`, `pageSize`, `status=QUEUED,FAILED`, `from` / `to`, `uploaderId` (doar
+  admin), `sort=createdAt|-createdAt|invalidRows|-invalidRows` (implicit `-createdAt`). `from` / `to`
+  primesc o zi `YYYY-MM-DD` (zi din România, ambele capete inclusiv) sau un moment ISO 8601.
+  Profesorul primește mereu doar importurile lui.
+- `GET /api/imports/:id`, `POST /:id/cancel`, `POST /:id/retry` → obiectul import; importul altui
+  profesor dă 404.
+- `GET /api/imports/:id/errors?code=…&column=…&limit=50&cursor=…` → `{ items, nextCursor }`;
+  `column` e `null` pentru erorile pe tot rândul. `/errors/export` (aceleași filtre) și
+  `/api/imports/template` descarcă CSV cu BOM.
+
+## Note pentru paginare și exporturi
+
+- Cursorul se face doar cu `server/src/api/pagination.js` (`decodeCursor`, `keysetWhere`,
+  `cursorPage`); ordinea se termină mereu cu `id`, iar filtrele intră în hash-ul cursorului.
+- Exporturile CSV folosesc `server/src/services/csv-export.js` (BOM, virgulă, protecție la formule,
+  scriere în streaming cu `drain`).
+- Fișierul acceptat e în `UPLOAD_DIR/<id>.csv`; `imports.stored_path` e calea **relativă** la
+  `UPLOAD_DIR` (ex. `17.csv`). Workerul o transformă în cale absolută cu
+  `resolveStoredPath(config, storedPath)` din `server/src/uploads.js`.
+- Tranzacțiile din `withImmediateTransaction` rulează una câte una în același proces (altfel, peste 4
+  scrieri simultane blochează thread pool-ul libuv). Nu deschide o tranzacție nouă în interiorul
+  alteia: transmite `transaction` mai departe.

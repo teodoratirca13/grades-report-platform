@@ -106,6 +106,32 @@ describe('setările SQLite (C1, C2)', () => {
     expect(type).toBe(Transaction.TYPES.IMMEDIATE);
   });
 
+  it('tranzacțiile de scriere simultane se termină fără SQLITE_BUSY (mai multe decât firele libuv)', async () => {
+    // 4 fire libuv implicit: fără coada din transaction.js, 5+ BEGIN IMMEDIATE simultane blochează
+    // firele în busy_timeout și COMMIT-ul celei care deține lock-ul nu mai poate rula.
+    const keys = await gradeKeys();
+    const started = Date.now();
+    const order = [];
+    const results = await Promise.allSettled(
+      Array.from({ length: 10 }, (_, i) =>
+        withImmediateTransaction(db.sequelize, async (t) => {
+          order.push(i);
+          await db.models.Student.findByPk(keys.studentId, { transaction: t });
+          if (i === 3) throw new Error('eșec simulat');
+          return i;
+        }),
+      ),
+    );
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(order).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // O tranzacție eșuată nu blochează coada pentru cele de după ea.
+    expect(results.map((r) => r.status)).toEqual([
+      ...Array(3).fill('fulfilled'),
+      'rejected',
+      ...Array(6).fill('fulfilled'),
+    ]);
+  });
+
   it('inWriteTransaction refuză o tranzacție primită care nu e IMMEDIATE', async () => {
     const t = await db.sequelize.transaction({ type: Transaction.TYPES.DEFERRED });
     try {
