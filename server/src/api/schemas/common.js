@@ -85,3 +85,14 @@ export function sortQuery(fields, fallback) {
   if (fallback !== undefined) schema = schema.optional().prefault(fallback);
   return schema;
 }
+
+/**
+ * Corp de PATCH: cel puțin un câmp trimis. `{}` întoarce 400 cu `details` pe `body`
+ * (code EMPTY_BODY), nu un 200 care n-a schimbat nimic.
+ */
+export function atLeastOneField(schema) {
+  return schema.refine((value) => Object.values(value).some((field) => field !== undefined), {
+    message: 'Trimite cel puțin un câmp de modificat.',
+    params: { code: 'EMPTY_BODY' },
+  });
+}
