@@ -11,7 +11,7 @@ Cerințe: Node 26 (versiunea e fixată în `.nvmrc`; `npm` refuză alte versiuni
 ```bash
 nvm use                 # Node din .nvmrc
 cp .env.example .env    # configurația locală (nu intră în Git)
-npm install             # instalează toate workspace-urile
+npm ci                  # instalează workspace-urile din lockfile
 npm run migrate         # creează baza de date în data/catalog.sqlite
 npm test                # testele (shared, server, scripts)
 npm run seed            # opțional: date de dezvoltare (recreează baza de la zero)
@@ -20,6 +20,16 @@ npm run dev             # API pe http://localhost:3000/api (repornește la modif
 
 Verificare: `curl localhost:3000/api/health` → `{"status":"ok","db":"ok"}`. Serverul refuză
 să pornească dacă lipsesc migrări sau dacă `.env` e invalid (ex. `JWT_SECRET` sub 32 de caractere).
+
+### Procesarea importurilor
+
+Cu API-ul pornit, rulează în două terminale separate `npm run mock:notifications` și
+`npm run worker`. Încarcă un CSV de mai jos și urmărește starea până la `COMPLETED` sau `FAILED`.
+Importurile așteaptă în `QUEUED` cât timp workerul este oprit.
+
+Rulează `npm run test:asy` pentru scenariile workerului. Demonstrația și rezultatele sunt în
+[pachetul ASY](docs/packages/asy/README.md), iar componentele sunt descrise în
+[arhitectură](docs/architecture.md).
 
 ## Date de dezvoltare (seed)
 
