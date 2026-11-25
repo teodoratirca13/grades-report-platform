@@ -185,6 +185,30 @@ name } }`; sesiune `{ id, code, academicYear, type, startDate, endDate }`.
 - Valorile unice le verifică indexul UNIQUE din baza de date (`server/src/db/unique.js`), nu un
   SELECT înainte de INSERT, deci și două cereri simultane primesc corect 201 + 409.
 
+## Rapoarte și catalog (pentru client și k6)
+
+Ambele roluri. Toate rutele cer `sessionId` (D11). O sesiune inexistentă dă 404, iar o disciplină a
+altui profesor (sau inexistentă) dă tot 404. Fără `disciplineId`, profesorul primește doar
+disciplinele lui. Agregările se fac în SQL: `average` are 2 zecimale, `passRate` e o fracțiune între
+0 și 1 cu 4 zecimale (procentul îl formatează UI-ul), iar promovat înseamnă notă ≥ 5.
+
+| Rută                                 | Parametri                                                                                                                                              | Răspuns                                                                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/reports/disciplines` (R1)  | `sessionId`, `studyYear`, `semester`                                                                                                                   | `{ items: [{ discipline: { id, code, name }, gradeCount, average, min, max, passRate }] }`, sortat după cod, doar discipline cu note                    |
+| `GET /api/reports/distribution` (R2) | `sessionId`, `disciplineId` (obligatorii)                                                                                                              | `{ items: [{ value, count }] }`, mereu 10 elemente (1…10)                                                                                               |
+| `GET /api/reports/groups` (R3)       | `sessionId`, `disciplineId` (obligatorii)                                                                                                              | `{ items: [{ groupCode, gradeCount, average, passRate }] }`, sortat după grupă                                                                          |
+| `GET /api/reports/:type/export`      | ca la raportul `disciplines` / `distribution` / `groups`                                                                                               | `text/csv`                                                                                                                                              |
+| `GET /api/grades` (R4)               | `sessionId`, `disciplineId`, `groupCode`, `minValue`, `maxValue`, `matricol` (prefix), `sort=studentName\|value\|examDate` (cu `-`), `limit`, `cursor` | `{ items: [{ id, value, examDate, student: { id, matricol, lastName, firstName, groupCode }, discipline: { id, code, name }, importId }], nextCursor }` |
+| `GET /api/grades/export`             | aceleași filtre, fără `limit` / `cursor`                                                                                                               | `text/csv` în streaming                                                                                                                                 |
+
+- Sortarea implicită a catalogului e `studentName` (nume, prenume, apoi id). `nextCursor` se trimite
+  neschimbat, cu aceleași filtre și aceeași sortare; altfel 400 `INVALID_CURSOR`. `limit` se poate
+  schimba între pagini.
+- `matricol` e doar prefix (`IE10` găsește `IE10234`), litere și cifre. `minValue > maxValue` dă 400
+  `INVALID_RANGE`.
+- Exportul catalogului citește câte 1.000 de note cu cursorul și le scrie direct în răspuns
+  (`Transfer-Encoding: chunked`), deci memoria nu crește cu mărimea exportului.
+
 ## Note pentru paginare și exporturi
 
 - Cursorul se face doar cu `server/src/api/pagination.js` (`decodeCursor`, `keysetWhere`,
