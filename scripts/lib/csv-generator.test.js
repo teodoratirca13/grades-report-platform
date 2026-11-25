@@ -98,6 +98,26 @@ describe('generateCsv', () => {
     expect(new Set(all).size).toBe(150);
   });
 
+  it('fișiere pe partiții diferite (și pentru profesor) nu au chei valide comune', async () => {
+    // Ca setul standard: fiecare fișier pe partiția lui din același n, unele pentru un profesor.
+    const files = [
+      generate({ partition: '1/4', rows: 250, errorRate: 0.04 }),
+      generate({ partition: '2/4', rows: 120, errorRate: 0.05, professorEmail: 'p1@catalog.test' }),
+      generate({ partition: '3/4', rows: 120, errorRate: 0.05, professorEmail: 'p2@catalog.test' }),
+      generate({ partition: '4/4', rows: 250 }),
+    ];
+    const keySets = [];
+    for (const file of files) {
+      keySets.push(new Set((await validRows(file)).map((row) => keyOf(row.values))));
+    }
+    for (let a = 0; a < keySets.length; a += 1) {
+      for (let b = a + 1; b < keySets.length; b += 1) {
+        const common = [...keySets[a]].filter((key) => keySets[b].has(key));
+        expect(common, `partițiile ${a + 1} și ${b + 1}`).toEqual([]);
+      }
+    }
+  });
+
   it('fișierul de profesor are doar disciplinele lui pe rândurile valide', async () => {
     const result = generate({ professorEmail: 'p1@catalog.test', errorRate: 0.2 });
     const own = new Set(['ALG-1', 'BDD-2', 'TW-3']);

@@ -3,7 +3,8 @@
 // Un fișier:
 //   npm run csv -- --rows 1000 --error-rate 0.03 --delimiter semicolon --partition 2/5 \
 //                  [--professor profesor1@catalog.test] [--seed 42] [--bom] [--crlf] [--out f.csv]
-// Setul standard (valid, 3%, 10%, ambele separatoare, 5 partiții disjuncte, unul pentru profesor):
+// Setul standard (valid, 3%, 10%, ambele separatoare, 5 partiții, unul pentru profesor), fiecare
+// fișier pe partiția lui din SAMPLE_PARTITIONS, deci cu chei disjuncte:
 //   npm run csv -- --samples
 //
 // Lângă fiecare fișier se scrie `<nume>.expected.json`: câte rânduri sunt invalide și ce cod de
@@ -32,10 +33,26 @@ function numberOption(raw, name, fallback) {
   return value;
 }
 
+/**
+ * Numărul de partiții din care setul standard își ia cheile. Fiecare fișier are partiția LUI, deci
+ * cheile rândurilor valide sunt disjuncte între fișiere: setul se poate importa integral pe aceeași
+ * bază, în orice ordine, fără GRADE_CONFLICT în plus față de .expected.json.
+ *
+ * 12 e cel mai mare număr la care mare-100k încape: cu seed-ul implicit (--grades 200000) sunt
+ * 8.000 × 60 × 3 − 200.000 = 1.240.000 de chei libere, deci 103.333 pe partiție (≥ 100.000).
+ * Se folosesc 10 partiții (1–10); 11 și 12 rămân libere pentru fișiere generate separat.
+ */
+const SAMPLE_PARTITIONS = 12;
+
+const sample = (k) => `${k}/${SAMPLE_PARTITIONS}`;
+
 /** Fișierele din setul standard. */
 function sampleSpecs(professorEmail) {
+  // Excepție intenționată: valid-virgula și valid-punct-virgula au ACEEAȘI partiție și aceleași
+  // opțiuni (în afară de format), deci aceleași chei și note. Importate unul după altul, al doilea
+  // trebuie să iasă COMPLETED cu toate rândurile „deja prezent” (skipped_rows, decizia D1).
   const specs = [
-    { name: 'valid-virgula', rows: 1000, errorRate: 0, delimiter: ',' },
+    { name: 'valid-virgula', rows: 1000, errorRate: 0, delimiter: ',', partition: sample(1) },
     {
       name: 'valid-punct-virgula',
       rows: 1000,
@@ -43,16 +60,30 @@ function sampleSpecs(professorEmail) {
       delimiter: ';',
       bom: true,
       crlf: true,
+      partition: sample(1),
     },
-    { name: 'erori-3', rows: 1000, errorRate: 0.03, delimiter: ',' },
-    { name: 'erori-10', rows: 1000, errorRate: 0.1, delimiter: ';' },
-    { name: 'mare-100k', rows: 100_000, errorRate: 0.01, delimiter: ',' },
+    { name: 'erori-3', rows: 1000, errorRate: 0.03, delimiter: ',', partition: sample(2) },
+    { name: 'erori-10', rows: 1000, errorRate: 0.1, delimiter: ';', partition: sample(3) },
+    { name: 'mare-100k', rows: 100_000, errorRate: 0.01, delimiter: ',', partition: sample(4) },
   ];
+  // Scenariul ASY cu 5 importuri simultane: partiții 5–9.
   for (let k = 1; k <= 5; k += 1) {
-    specs.push({ name: `partitie-${k}-din-5`, rows: 2000, errorRate: 0.02, partition: `${k}/5` });
+    specs.push({
+      name: `partitie-${k}-din-5`,
+      rows: 2000,
+      errorRate: 0.02,
+      partition: sample(4 + k),
+    });
   }
   if (professorEmail) {
-    specs.push({ name: 'profesor', rows: 500, errorRate: 0.04, delimiter: ';', professorEmail });
+    specs.push({
+      name: 'profesor',
+      rows: 500,
+      errorRate: 0.04,
+      delimiter: ';',
+      professorEmail,
+      partition: sample(10),
+    });
   }
   return specs;
 }

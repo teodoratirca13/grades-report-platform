@@ -73,6 +73,15 @@ npm run csv -- --rows 1000 --error-rate 0.03 --delimiter semicolon --partition 2
 Setul standard: `valid-virgula`, `valid-punct-virgula` (cu BOM și CRLF, ca din Excel), `erori-3`,
 `erori-10`, `mare-100k`, `partitie-1-din-5` … `partitie-5-din-5`, `profesor`.
 
+- Fiecare fișier își ia cheile din partiția lui (`k/12`), deci rândurile valide nu au chei comune
+  între fișiere: setul se poate importa **integral pe aceeași bază, în orice ordine**, iar fiecare
+  import dă exact erorile din `.expected.json` (fără `GRADE_CONFLICT` în plus).
+- Excepția intenționată: `valid-virgula` și `valid-punct-virgula` au aceeași partiție, deci aceleași
+  chei și note. Perechea e testul pentru D1: al doilea import iese `COMPLETED`, cu toate rândurile
+  „deja prezent” (`skippedRows` = 1000, `appliedRows` = 0).
+- `mare-100k` are nevoie de 100.000 de chei libere pe partiție. Cu seed-ul implicit (200.000 de
+  note) sunt 103.333; cu mai multe note, generatorul poate refuza fișierul.
+
 ### Conturi de dezvoltare
 
 Există doar în seed; parolele sunt doar pentru dezvoltare.
