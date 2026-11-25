@@ -14,6 +14,9 @@
   "scripts": {
     "dev": "npm run dev -w @catalog/server",
     "start": "npm run start -w @catalog/server",
+    "worker": "node server/src/worker/index.js",
+    "mock:notifications": "node mock-notifications/index.js",
+    "test:asy": "vitest run server/test/worker",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
