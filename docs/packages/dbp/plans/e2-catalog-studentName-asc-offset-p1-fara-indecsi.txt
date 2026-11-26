@@ -1,0 +1,4 @@
+SCAN Grade USING INDEX sqlite_autoindex_grades_1
+SEARCH student USING INTEGER PRIMARY KEY (rowid=?)
+SEARCH discipline USING INTEGER PRIMARY KEY (rowid=?)
+USE TEMP B-TREE FOR ORDER BY

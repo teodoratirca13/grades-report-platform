@@ -1,0 +1,3 @@
+SEARCH g USING INDEX bench_grades_session_discipline (session_id=?)
+SEARCH d USING INTEGER PRIMARY KEY (rowid=?)
+USE TEMP B-TREE FOR ORDER BY
