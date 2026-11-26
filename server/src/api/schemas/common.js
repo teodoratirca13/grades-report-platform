@@ -87,12 +87,14 @@ export function sortQuery(fields, fallback) {
 }
 
 /**
- * Corp de PATCH: cel puțin un câmp trimis. `{}` întoarce 400 cu `details` pe `body`
- * (code EMPTY_BODY), nu un 200 care n-a schimbat nimic.
+ * Corp de PATCH: cel puțin un câmp trimis (decizia D15). `{}` întoarce 400 VALIDATION_ERROR cu
+ * `details` pe `body` (code EMPTY_BODY), nu un 200 care n-a schimbat nimic.
  */
+export const EMPTY_BODY_MESSAGE = 'Trimite cel puțin un câmp de modificat.';
+
 export function atLeastOneField(schema) {
   return schema.refine((value) => Object.values(value).some((field) => field !== undefined), {
-    message: 'Trimite cel puțin un câmp de modificat.',
+    message: EMPTY_BODY_MESSAGE,
     params: { code: 'EMPTY_BODY' },
   });
 }

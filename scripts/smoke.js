@@ -221,7 +221,7 @@ async function main() {
   );
   const exported = await admin.get(`/api/imports/${failed.data.id}/errors/export`);
   check(
-    exported.status === 200 && String(exported.data).startsWith('﻿rand,coloana,cod'),
+    exported.status === 200 && String(exported.data).startsWith('﻿rand,coloana,cod_eroare'),
     'exportul erorilor: CSV cu BOM',
   );
   const other = await professor.get(`/api/imports/${failed.data.id}`);

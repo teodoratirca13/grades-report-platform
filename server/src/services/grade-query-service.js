@@ -31,6 +31,8 @@ export const DISCIPLINE_ATTRIBUTES = Object.freeze(['id', 'code', 'name']);
  * notă (pentru cursor) și tipurile lor (verificate la decodarea cursorului).
  */
 const SORTS = Object.freeze({
+  // D16: sortarea implicită. Comparația e BINARY (implicita SQLite), deci numele care încep cu
+  // Ș, Ț, Ă, Â, Î ajung după Z: limită acceptată și documentată în README.
   studentName: {
     keys: ['$student.last_name$', '$student.first_name$'],
     order: (dir) => [

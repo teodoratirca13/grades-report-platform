@@ -273,6 +273,40 @@ describe('GET /api/grades (R4)', () => {
   });
 });
 
+describe('sortarea după nume (D16)', () => {
+  it('e binară: numele cu diacritice la început ajung după Z; -studentName inversează tot', async () => {
+    const session = await make.session();
+    const discipline = await make.discipline();
+    const names = [
+      ['Zamfir', 'Ana'],
+      ['Ștefan', 'Ion'],
+      ['Avram', 'Dan'],
+      ['Ionescu', 'Radu'],
+    ];
+    const grades = [];
+    for (const [lastName, firstName] of names) {
+      grades.push({
+        student: await make.student({ lastName, firstName }),
+        discipline,
+        session,
+        value: 8,
+      });
+    }
+    await insertGrades(ctx.db, make, grades);
+    const agent = await loginAs(ctx.app, admin);
+    const order = async (sort) =>
+      (
+        await agent.get(`/api/grades?sessionId=${session.id}&sort=${sort}`).expect(200)
+      ).body.items.map((grade) => grade.student.lastName);
+    expect(await order('studentName')).toEqual(['Avram', 'Ionescu', 'Zamfir', 'Ștefan']);
+    expect(await order('-studentName')).toEqual(['Ștefan', 'Zamfir', 'Ionescu', 'Avram']);
+    // Fără sort: implicit studentName.
+    expect(
+      (await agent.get(`/api/grades?sessionId=${session.id}`)).body.items[0].student.lastName,
+    ).toBe('Avram');
+  });
+});
+
 describe('GET /api/grades/export', () => {
   it('trimite catalogul filtrat în streaming (chunked), cu BOM, în ordinea cerută', async () => {
     const agent = await loginAs(ctx.app, data.profA);

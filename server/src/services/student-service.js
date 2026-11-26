@@ -66,5 +66,12 @@ export function createStudentService({ sequelize, models }) {
     );
   }
 
-  return { list, create, update };
+  /** Un student după id, altfel 404. */
+  async function get(id) {
+    const student = await Student.findByPk(id);
+    if (!student) throw new NotFoundError('Studentul nu există.');
+    return student;
+  }
+
+  return { list, get, create, update };
 }

@@ -110,7 +110,9 @@ export function validate(schemas) {
       else details.push(...toValidationDetails(result.error.issues, data, location));
     }
     if (details.length > 0) {
-      next(new ValidationError(details));
+      // D15: un PATCH fără niciun câmp primește chiar mesajul regulii, nu pe cel generic.
+      const onlyEmptyBody = details.every((detail) => detail.code === 'EMPTY_BODY');
+      next(new ValidationError(details, onlyEmptyBody ? details[0].message : undefined));
       return;
     }
     req.validated = validated;

@@ -22,6 +22,8 @@ afterEach(async () => {
 /** Rutele doar pentru Admin, cu un corp valid (403 nu trebuie să depindă de corp). */
 const ADMIN_ROUTES = [
   ['get', '/api/users'],
+  ['get', '/api/users/:self'],
+  ['get', '/api/students/:student'],
   ['post', '/api/users', { email: 'x@uni.test', name: 'X Y', role: 'ADMIN', password: '12345678' }],
   ['patch', '/api/users/:self', { role: 'ADMIN' }],
   ['get', '/api/students'],

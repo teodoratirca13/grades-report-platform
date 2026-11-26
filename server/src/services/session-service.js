@@ -77,5 +77,12 @@ export function createSessionService({ sequelize, models }) {
     });
   }
 
-  return { list, create, update };
+  /** O sesiune după id, altfel 404. */
+  async function get(id) {
+    const session = await Session.findByPk(id);
+    if (!session) throw new NotFoundError('Sesiunea nu există.');
+    return session;
+  }
+
+  return { list, get, create, update };
 }

@@ -1,7 +1,8 @@
 // /api/students, doar Admin:
 //   GET   /students       search (prefix de matricol sau nume), groupCode, studyYear,
 //                         sort (lastName, matricol), offset
-//   POST  /students       { matricol, lastName, firstName, groupCode, studyYear } → 201;
+//   GET   /students/:id   → 200 obiectul student; 404
+//   POST  /students       { matricol, lastName, firstName, groupCode, studyYear } → 201 + Location;
 //                         409 MATRICOL_TAKEN
 //   PATCH /students/:id   aceiași câmpi, opționali → 200; 404; 409 MATRICOL_TAKEN
 // Nu există DELETE.
@@ -74,12 +75,22 @@ export function createStudentsRouter({ requireAuth, studentService }) {
     },
   );
 
+  router.get(
+    '/students/:id',
+    ...adminOnly,
+    validate({ params: idParams, query: noQuery }),
+    async (req, res) => {
+      res.json(serializeStudent(await studentService.get(req.validated.params.id)));
+    },
+  );
+
   router.post(
     '/students',
     ...adminOnly,
     validate({ query: noQuery, body: createStudentBody }),
     async (req, res) => {
       const student = await studentService.create(req.validated.body);
+      res.location(`/api/students/${student.id}`);
       res.status(201).json(serializeStudent(student));
     },
   );

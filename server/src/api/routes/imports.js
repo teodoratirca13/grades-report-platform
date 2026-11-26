@@ -19,6 +19,7 @@ import { z } from 'zod';
 import {
   API_ERROR_CODE,
   CSV_COLUMNS,
+  EXPORT_COLUMNS,
   IMPORT_STATUSES,
   ROW_ERROR_CODES,
 } from '@catalog/shared/constants.js';
@@ -119,14 +120,8 @@ export const TEMPLATE_ROWS = Object.freeze([
   ['IE10235', 'TW-3', '2025-2026-IARNA', 7, '2026-01-20'],
 ]);
 
-export const ERRORS_EXPORT_HEADER = Object.freeze([
-  'rand',
-  'coloana',
-  'cod',
-  'mesaj',
-  'valoare',
-  'faza',
-]);
+/** Coloanele exportului de erori (D18), din shared/constants.js. */
+export const ERRORS_EXPORT_HEADER = EXPORT_COLUMNS.IMPORT_ERRORS;
 
 export function createImportsRouter({
   config,

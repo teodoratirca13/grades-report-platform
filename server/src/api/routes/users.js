@@ -1,6 +1,7 @@
 // /api/users, doar Admin (Contracte → „Endpointuri → Utilizatori, studenți, discipline, sesiuni”):
 //   GET   /users       role, isActive, search (nume sau email), sort (name, email, createdAt), offset
-//   POST  /users       { email, name, role, password } → 201; 409 EMAIL_TAKEN
+//   GET   /users/:id   → 200 obiectul user; 404
+//   POST  /users       { email, name, role, password } → 201 + Location (D14); 409 EMAIL_TAKEN
 //   PATCH /users/:id   { name?, role?, isActive?, password? } → 200; 404;
 //                      409 CANNOT_MODIFY_SELF / USER_HAS_DISCIPLINES
 // Nu există DELETE: un cont se dezactivează (isActive: false).
@@ -65,12 +66,22 @@ export function createUsersRouter({ requireAuth, userService }) {
     res.json({ ...page, items: page.items.map(serializeUser) });
   });
 
+  router.get(
+    '/users/:id',
+    ...adminOnly,
+    validate({ params: idParams, query: noQuery }),
+    async (req, res) => {
+      res.json(serializeUser(await userService.get(req.validated.params.id)));
+    },
+  );
+
   router.post(
     '/users',
     ...adminOnly,
     validate({ query: noQuery, body: createUserBody }),
     async (req, res) => {
       const user = await userService.create(req.validated.body);
+      res.location(`/api/users/${user.id}`);
       res.status(201).json(serializeUser(user));
     },
   );

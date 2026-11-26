@@ -5,6 +5,7 @@
 // parametrii trimiși; un import al altuia întoarce 404, nu 403.
 import { Op } from 'sequelize';
 import { ROLE, WHOLE_ROW_COLUMN } from '@catalog/shared/constants.js';
+import { NotFoundError } from '../errors.js';
 import { findOwnedOr404 } from '../api/authorization.js';
 import {
   cursorPage,
@@ -75,6 +76,10 @@ export function createImportQueryService({ models, exportBatchSize = EXPORT_BATC
    *   `from` / `to`: momente (Date); `from` inclusiv, `to` exclusiv.
    */
   async function list(user, { page, pageSize, status, from, to, uploaderId, sort }) {
+    // D17: un id din query care nu există → 404 (nu o listă goală, care ar ascunde o greșeală).
+    if (uploaderId !== undefined && !(await User.findByPk(uploaderId, { attributes: ['id'] }))) {
+      throw new NotFoundError('Utilizatorul nu există.');
+    }
     const where = {};
     if (status) where.status = status;
     if (from || to) {
@@ -85,7 +90,7 @@ export function createImportQueryService({ models, exportBatchSize = EXPORT_BATC
     if (user.role === ROLE.ADMIN) {
       if (uploaderId !== undefined) where.uploaderId = uploaderId;
     } else {
-      // Profesorul: doar importurile lui. Un uploaderId al altcuiva dă o listă goală, nu datele lui.
+      // Profesorul: doar importurile lui. Un uploaderId existent, al altcuiva, dă o listă goală.
       where.uploaderId = user.id;
       if (uploaderId !== undefined && uploaderId !== user.id) where.id = { [Op.in]: [] };
     }

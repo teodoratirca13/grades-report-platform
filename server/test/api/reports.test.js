@@ -235,7 +235,7 @@ describe('GET /api/reports/:type/export', () => {
       `raport-discipline-${data.session.code}.csv`,
     );
     expect(res.body.split('\r\n')).toEqual([
-      '﻿cod_disciplina,disciplina,numar_note,media,minim,maxim,promovare',
+      '﻿cod_disciplina,disciplina,numar_note,media,nota_minima,nota_maxima,rata_promovare',
       'ALG-1,Algebră,2,3,3,3,0',
       'BD-2,Baze de date,1,5,5,5,1',
       'TW-3,Tehnologii web,4,7.25,4,10,0.75',
@@ -275,7 +275,7 @@ describe('GET /api/reports/:type/export', () => {
       .parse(asText)
       .expect(200);
     expect(groups.body.split('\r\n').slice(0, 3)).toEqual([
-      '﻿grupa,numar_note,media,promovare',
+      '﻿grupa,numar_note,media,rata_promovare',
       '1051,3,6.33,0.6667',
       '1052,1,10,1',
     ]);

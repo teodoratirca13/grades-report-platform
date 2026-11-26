@@ -81,6 +81,13 @@ describe('GET /api/imports', () => {
     expect(own.body.total).toBe(1);
   });
 
+  it('un uploaderId inexistent dă 404 (D17), pentru ambele roluri', async () => {
+    for (const user of [await make.admin(), await make.professor()]) {
+      const res = await (await loggedIn(user)).get('/api/imports?uploaderId=9999').expect(404);
+      expect(res.body.error.code).toBe('NOT_FOUND');
+    }
+  });
+
   it('adminul vede tot și poate filtra după uploaderId', async () => {
     const admin = await make.admin();
     const a = await make.professor();
@@ -485,7 +492,7 @@ describe('GET /api/imports/:id/errors/export', () => {
     expect(res.headers['transfer-encoding']).toBe('chunked');
     expect(res.body.startsWith('﻿')).toBe(true);
     expect(res.body.slice(1).split('\r\n')).toEqual([
-      'rand,coloana,cod,mesaj,valoare,faza',
+      'rand,coloana,cod_eroare,mesaj,valoare,faza',
       '2,,DUPLICATE_IN_FILE,Rândul se repetă în fișier.,,VALIDATION',
       `3,nota,INVALID_FORMAT,"Nota trebuie să fie un număr întreg, ex. „9”.",'=1+1,VALIDATION`,
       '',

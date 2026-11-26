@@ -184,3 +184,39 @@ export const MATRICOL_PATTERN = /^[A-Z]{2}[0-9]{5}$/;
 
 /** An universitar: YYYY-YYYY (ex. 2026-2027). */
 export const ACADEMIC_YEAR_PATTERN = /^[0-9]{4}-[0-9]{4}$/;
+
+// --- Coloanele CSV-urilor exportate (decizia D18) ---
+// Scrise o singură dată, aici: serverul le folosește la export, iar clientul le poate afișa.
+// Separator virgulă, BOM UTF-8; numerele sunt cele din JSON (media cu 2 zecimale, rata de
+// promovare între 0 și 1 cu 4 zecimale, punct ca separator zecimal).
+
+export const EXPORT_COLUMNS = freeze({
+  /** Erorile unui import (GET /api/imports/:id/errors/export). */
+  IMPORT_ERRORS: freeze(['rand', 'coloana', 'cod_eroare', 'mesaj', 'valoare', 'faza']),
+  /** Catalogul R4 (GET /api/grades/export). */
+  GRADES: freeze([
+    'matricol',
+    'nume',
+    'prenume',
+    'grupa',
+    'cod_disciplina',
+    'disciplina',
+    'sesiune',
+    'nota',
+    'data_examen',
+  ]),
+  /** R1, situația pe discipline. */
+  REPORT_DISCIPLINES: freeze([
+    'cod_disciplina',
+    'disciplina',
+    'numar_note',
+    'media',
+    'nota_minima',
+    'nota_maxima',
+    'rata_promovare',
+  ]),
+  /** R2, distribuția notelor (mereu 10 rânduri). */
+  REPORT_DISTRIBUTION: freeze(['nota', 'numar_note']),
+  /** R3, situația pe grupe. */
+  REPORT_GROUPS: freeze(['grupa', 'numar_note', 'media', 'rata_promovare']),
+});

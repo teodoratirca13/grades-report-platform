@@ -1,6 +1,7 @@
 // /api/sessions:
 //   GET   /sessions       Ambele  toate sesiunile, cele mai recente primele; fără paginare
-//   POST  /sessions       Admin   { academicYear, type, startDate, endDate } → 201; codul se
+//   GET   /sessions/:id   Ambele  → 200 obiectul sesiune; 404
+//   POST  /sessions       Admin   { academicYear, type, startDate, endDate } → 201 + Location; codul se
 //                                 calculează pe server; 409 SESSION_CODE_TAKEN
 //   PATCH /sessions/:id   Admin   { startDate?, endDate? } → 200; 404; 409 SESSION_HAS_GRADES
 // Nu există DELETE.
@@ -51,12 +52,22 @@ export function createSessionsRouter({ requireAuth, sessionService }) {
     res.json({ items: sessions.map(serializeSession) });
   });
 
+  router.get(
+    '/sessions/:id',
+    requireAuth,
+    validate({ params: idParams, query: noQuery }),
+    async (req, res) => {
+      res.json(serializeSession(await sessionService.get(req.validated.params.id)));
+    },
+  );
+
   router.post(
     '/sessions',
     ...adminOnly,
     validate({ query: noQuery, body: createSessionBody }),
     async (req, res) => {
       const session = await sessionService.create(req.validated.body);
+      res.location(`/api/sessions/${session.id}`);
       res.status(201).json(serializeSession(session));
     },
   );

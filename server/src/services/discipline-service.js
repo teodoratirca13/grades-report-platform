@@ -43,13 +43,17 @@ export function createDisciplineService({ sequelize, models }) {
    * `search`: prefix de cod (ex. TW) sau o parte din nume.
    */
   async function list(user, { page, pageSize, studyYear, semester, professorId, search, sort }) {
+    // D17: un id din query care nu există → 404 (nu o listă goală, care ar ascunde o greșeală).
+    if (professorId !== undefined && !(await User.findByPk(professorId, { attributes: ['id'] }))) {
+      throw new NotFoundError('Profesorul nu există.');
+    }
     const where = {};
     if (studyYear !== undefined) where.studyYear = studyYear;
     if (semester !== undefined) where.semester = semester;
     if (user.role === ROLE.ADMIN) {
       if (professorId !== undefined) where.professorId = professorId;
     } else {
-      // Profesorul: doar disciplinele lui. Un professorId al altcuiva dă o listă goală.
+      // Profesorul: doar disciplinele lui. Un professorId existent, al altcuiva, dă o listă goală.
       where.professorId = user.id;
       if (professorId !== undefined && professorId !== user.id) where.id = { [Op.in]: [] };
     }

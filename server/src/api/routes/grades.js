@@ -8,7 +8,7 @@
 // profesorul primește doar notele de la disciplinele lui.
 import { Router } from 'express';
 import { z } from 'zod';
-import { LIMITS } from '@catalog/shared/constants.js';
+import { EXPORT_COLUMNS, LIMITS } from '@catalog/shared/constants.js';
 import { ValidationError } from '../../errors.js';
 import { startCsvResponse } from '../../services/csv-export.js';
 import { validate } from '../middleware/validate.js';
@@ -37,17 +37,8 @@ const gradeFilters = {
 export const listGradesQuery = z.object({ ...gradeFilters, ...cursorPagination });
 export const exportGradesQuery = z.object(gradeFilters);
 
-export const GRADES_EXPORT_HEADER = Object.freeze([
-  'matricol',
-  'nume',
-  'prenume',
-  'grupa',
-  'cod_disciplina',
-  'disciplina',
-  'sesiune',
-  'nota',
-  'data_examen',
-]);
+/** Coloanele exportului de catalog (D18), din shared/constants.js. */
+export const GRADES_EXPORT_HEADER = EXPORT_COLUMNS.GRADES;
 
 function assertValueRange({ minValue, maxValue }) {
   if (minValue !== undefined && maxValue !== undefined && minValue > maxValue) {

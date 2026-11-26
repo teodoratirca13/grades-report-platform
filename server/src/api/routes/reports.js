@@ -13,7 +13,7 @@
 // Profesorul primește în R1 doar disciplinele lui.
 import { Router } from 'express';
 import { z } from 'zod';
-import { LIMITS } from '@catalog/shared/constants.js';
+import { EXPORT_COLUMNS, LIMITS } from '@catalog/shared/constants.js';
 import { startCsvResponse } from '../../services/csv-export.js';
 import { validate } from '../middleware/validate.js';
 import { id, intQuery } from '../schemas/common.js';
@@ -41,15 +41,7 @@ function reportDefinitions({ reportService, reportScope }) {
         return { session, items: await reportService.disciplines(user, query) };
       },
       filename: ({ session }) => `raport-discipline-${session.code}.csv`,
-      header: [
-        'cod_disciplina',
-        'disciplina',
-        'numar_note',
-        'media',
-        'minim',
-        'maxim',
-        'promovare',
-      ],
+      header: EXPORT_COLUMNS.REPORT_DISCIPLINES,
       row: (item) => [
         item.discipline.code,
         item.discipline.name,
@@ -68,7 +60,7 @@ function reportDefinitions({ reportService, reportScope }) {
       },
       filename: ({ session, discipline }) =>
         `raport-distributie-${session.code}-${discipline.code}.csv`,
-      header: ['nota', 'numar_note'],
+      header: EXPORT_COLUMNS.REPORT_DISTRIBUTION,
       row: (item) => [item.value, item.count],
     },
     groups: {
@@ -78,7 +70,7 @@ function reportDefinitions({ reportService, reportScope }) {
         return { ...scope, items: await reportService.groups(query) };
       },
       filename: ({ session, discipline }) => `raport-grupe-${session.code}-${discipline.code}.csv`,
-      header: ['grupa', 'numar_note', 'media', 'promovare'],
+      header: EXPORT_COLUMNS.REPORT_GROUPS,
       row: (item) => [item.groupCode, item.gradeCount, item.average, item.passRate],
     },
   };
