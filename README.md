@@ -211,8 +211,18 @@ Planurile importante sunt fixate în `server/test/db/query-indexes.test.js`.
 
 Toate rutele de mai jos sunt doar pentru Admin, cu excepția celor marcate „ambele”. Un profesor
 primește 403 pe orice rută de admin (înaintea validării), fără cookie 401. Nu există `DELETE`: un
-cont se dezactivează (`isActive: false`). Listele cu offset întorc `{ items, page, pageSize, total }`;
-POST întoarce 201 cu obiectul creat, PATCH 200 cu obiectul modificat (corp gol → 400 `EMPTY_BODY`).
+cont se dezactivează (`isActive: false`). Listele cu offset întorc `{ items, page, pageSize, total }`.
+
+- **POST** (D14): 201, obiectul creat direct în corp (fără înveliș) și `Location: /api/<resursa>/<id>`.
+  Corpul are exact forma de la `GET /:id` și de la PATCH. Excepții: `POST /api/auth/login` întoarce
+  `{ user }`, iar `POST /api/imports` 202 sau 200 cu `duplicate: true`.
+- **GET `/:id`** există pentru toate cele patru resurse: users și students doar pentru admin,
+  disciplines și sessions pentru ambele roluri. Un id inexistent dă 404.
+- **PATCH** (D15): 200 cu obiectul modificat, inclusiv când valorile trimise sunt cele existente.
+  Corp gol → 400 `VALIDATION_ERROR`, „Trimite cel puțin un câmp de modificat.” (`details`:
+  `body: EMPTY_BODY`).
+- **Id-uri inexistente** (D17): în URL sau în query (`professorId`, `uploaderId`, `sessionId`,
+  `disciplineId`) → 404; în corp (`professorId` la discipline) → 400 `VALIDATION_ERROR`.
 
 | Rută                                                  | Parametri / corp                                                                            | Reguli                                                                            |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -254,9 +264,11 @@ disciplinele lui. Agregările se fac în SQL: `average` are 2 zecimale, `passRat
 | `GET /api/grades` (R4)               | `sessionId`, `disciplineId`, `groupCode`, `minValue`, `maxValue`, `matricol` (prefix), `sort=studentName\|value\|examDate` (cu `-`), `limit`, `cursor` | `{ items: [{ id, value, examDate, student: { id, matricol, lastName, firstName, groupCode }, discipline: { id, code, name }, importId }], nextCursor }` |
 | `GET /api/grades/export`             | aceleași filtre, fără `limit` / `cursor`                                                                                                               | `text/csv` în streaming                                                                                                                                 |
 
-- Sortarea implicită a catalogului e `studentName` (nume, prenume, apoi id). `nextCursor` se trimite
-  neschimbat, cu aceleași filtre și aceeași sortare; altfel 400 `INVALID_CURSOR`. `limit` se poate
-  schimba între pagini.
+- Sortarea implicită a catalogului, și a exportului lui, e `studentName` (D16): nume, prenume, apoi
+  id; cu `-studentName`, toate trei descrescător. Comparația e binară (BINARY), deci numele care
+  încep cu Ș, Ț, Ă, Â sau Î ajung după Z.
+- `nextCursor` se trimite neschimbat, cu aceleași filtre și aceeași sortare; altfel 400
+  `INVALID_CURSOR`. `limit` se poate schimba între pagini.
 - `matricol` e doar prefix (`IE10` găsește `IE10234`), litere și cifre. `minValue > maxValue` dă 400
   `INVALID_RANGE`.
 - Exportul catalogului citește câte 1.000 de note cu cursorul și le scrie direct în răspuns

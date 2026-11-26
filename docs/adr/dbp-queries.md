@@ -4,8 +4,9 @@
 
 Tabelul `grades` are 200.000 de note (seed 42), iar o sesiune are până la 80.000. Rapoartele R1–R3
 agregă notele unei sesiuni, catalogul (R4) le listează pe pagini, istoricul importurilor afișează
-uploaderul și numărul de erori. Obiectivul propus e p95 sub 500 ms pentru rapoarte și liste, la 20
-de utilizatori virtuali. Migrările de bază conțin doar indecșii unici. Importurile de 100.000 de
+uploaderul și numărul de erori. Obiectivele stabilite de echipă (D19): p95 sub 500 ms pentru
+rapoarte și liste la 20 de utilizatori virtuali, rata erorilor sub 1% și un import de 100.000 de
+rânduri în sub 2 minute. Migrările de bază conțin doar indecșii unici. Importurile de 100.000 de
 rânduri scriu în același tabel, deci fiecare index are un cost.
 
 ## Decizie

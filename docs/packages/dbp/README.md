@@ -187,7 +187,7 @@ De ce îi păstrăm pe toți trei, deși importul devine cu 70% mai lent (+1,6 s
 
 Dacă importurile devin dominante, `(session_id, exam_date)` e primul candidat de scos (+418 ms,
 pentru o singură sortare). Fără el, sortarea după dată rămâne ≈ 50 ms pe pagină, sub obiectivul de
-500 ms.
+500 ms stabilit de echipă (D19).
 
 ## Cheile străine (C6)
 
