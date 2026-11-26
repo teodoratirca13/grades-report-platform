@@ -5,3 +5,7 @@ data/
 Documentatie/
 package-lock.json
 .github/
+
+# Generate de `npm run bench:dbp` (rescrise la fiecare rulare)
+docs/packages/dbp/results.md
+docs/packages/dbp/results.json
