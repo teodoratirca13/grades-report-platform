@@ -43,7 +43,8 @@ async function main() {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Rulat direct (`node migrate.js`), nu importat; process.argv[1] lipsește la `node -e` sau în REPL.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

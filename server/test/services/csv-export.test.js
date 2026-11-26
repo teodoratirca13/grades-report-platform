@@ -1,5 +1,6 @@
+import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
-import { csvCell, csvLine } from '../../src/services/csv-export.js';
+import { csvCell, csvLine, drainOrClose, startCsvResponse } from '../../src/services/csv-export.js';
 import { startOfNextZonedDay, startOfZonedDay } from '../../src/time.js';
 
 describe('csvCell', () => {
@@ -29,6 +30,45 @@ describe('csvCell', () => {
 
   it('csvLine: virgulă și CRLF', () => {
     expect(csvLine([1, null, 'Ștefan'])).toBe('1,,Ștefan\r\n');
+  });
+});
+
+/** Un răspuns HTTP fals al cărui buffer e mereu plin: fiecare write() cere așteptarea lui drain. */
+function slowResponse() {
+  const res = new EventEmitter();
+  res.chunks = [];
+  res.status = () => res;
+  res.set = () => res;
+  res.write = (chunk) => {
+    res.chunks.push(chunk);
+    queueMicrotask(() => res.emit('drain'));
+    return false;
+  };
+  res.end = () => res.emit('finish');
+  return res;
+}
+
+describe('scrierea în streaming', () => {
+  it('drainOrClose scoate ambii listeneri, indiferent care eveniment vine primul', async () => {
+    for (const event of ['drain', 'close']) {
+      const res = new EventEmitter();
+      const waiting = drainOrClose(res);
+      res.emit(event);
+      await waiting;
+      expect([res.listenerCount('drain'), res.listenerCount('close')]).toEqual([0, 0]);
+    }
+  });
+
+  it('un export lung nu adună listeneri pe răspuns (la fiecare drain)', async () => {
+    const res = slowResponse();
+    const csv = startCsvResponse(res, { filename: 'x.csv', header: ['a'] });
+    for (let i = 0; i < 50; i += 1) await csv.writeRow([i]);
+    await csv.end();
+    expect(res.chunks).toHaveLength(51);
+    // Rămâne doar listenerul `close` care urmărește închiderea conexiunii.
+    expect(res.listenerCount('close')).toBe(1);
+    expect(res.listenerCount('drain')).toBe(0);
+    expect(res.listenerCount('error')).toBe(0);
   });
 });
 

@@ -7,7 +7,6 @@
 // - Ghilimele RFC 4180 când valoarea conține separator, ghilimele sau sfârșit de linie.
 // - Scrierea în streaming respectă `drain`: când buffer-ul răspunsului e plin, așteptăm golirea lui
 //   în loc să ținem tot exportul în memorie.
-import { once } from 'node:events';
 
 export const UTF8_BOM = '\uFEFF';
 export const CSV_SEPARATOR = ',';
@@ -36,6 +35,23 @@ function contentDisposition(filename) {
 }
 
 /**
+ * Buffer plin: așteaptă să se golească sau să se închidă conexiunea. Ambii listeneri se scot la
+ * primul eveniment: cu `Promise.race([once(drain), once(close)])`, listenerul care pierde cursa
+ * rămânea agățat pe răspuns, deci un export mare aduna câte unul la fiecare `drain`.
+ */
+export function drainOrClose(res) {
+  return new Promise((resolve) => {
+    const done = () => {
+      res.off('drain', done);
+      res.off('close', done);
+      resolve();
+    };
+    res.on('drain', done);
+    res.on('close', done);
+  });
+}
+
+/**
  * Pornește un răspuns CSV în streaming: antetele HTTP, BOM-ul și rândul de antet.
  * Întoarce `{ writeRow, end, aborted }`; `writeRow` e async și așteaptă `drain` când e nevoie.
  * `aborted()` devine true dacă clientul a închis conexiunea (exportul se oprește).
@@ -57,10 +73,7 @@ export function startCsvResponse(res, { filename, header }) {
 
   async function write(chunk) {
     if (closed) return;
-    if (!res.write(chunk)) {
-      // Buffer plin: așteptăm să se golească sau să se închidă conexiunea.
-      await Promise.race([once(res, 'drain'), once(res, 'close')]);
-    }
+    if (!res.write(chunk)) await drainOrClose(res);
   }
 
   const ready = write(UTF8_BOM + csvLine(header));

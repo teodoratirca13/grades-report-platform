@@ -1,0 +1,1 @@
+SEARCH g USING COVERING INDEX grades_session_discipline_value_idx (session_id=? AND discipline_id=?)

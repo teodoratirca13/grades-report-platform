@@ -201,9 +201,12 @@ describe('PATCH /api/users/:id', () => {
     expect(
       (await agent.patch('/api/users/9999').send({ name: 'Cineva' }).expect(404)).body.error.code,
     ).toBe('NOT_FOUND');
-    expect(detailCodes(await agent.patch(`/api/users/${admin.id}`).send({}).expect(400))).toEqual([
-      'body:EMPTY_BODY',
-    ]);
+    const empty = await agent.patch(`/api/users/${admin.id}`).send({}).expect(400);
+    expect(detailCodes(empty)).toEqual(['body:EMPTY_BODY']);
+    expect(empty.body.error).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      message: 'Trimite cel puțin un câmp de modificat.',
+    });
     expect(
       detailCodes(
         await agent.patch(`/api/users/${admin.id}`).send({ email: 'nou@uni.test' }).expect(400),

@@ -1,0 +1,3 @@
+SEARCH g USING INDEX grades_session_discipline_value_idx (session_id=? AND discipline_id=?)
+SEARCH s USING INTEGER PRIMARY KEY (rowid=?)
+USE TEMP B-TREE FOR GROUP BY

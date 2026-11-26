@@ -31,6 +31,41 @@ Rulează `npm run test:asy` pentru scenariile workerului. Demonstrația și rezu
 [pachetul ASY](docs/packages/asy/README.md), iar componentele sunt descrise în
 [arhitectură](docs/architecture.md).
 
+### Rulare în producție
+
+Verificată pe o copie curată a proiectului (doar fișierele din Git), cu pașii de mai jos și
+`npm run smoke`.
+
+```bash
+cp .env.example .env
+# în .env: NODE_ENV=production și un JWT_SECRET nou, de exemplu cu
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+npm ci
+npm run migrate
+npm run build                     # client/dist; serverul refuză să pornească în producție fără el
+npm start                         # API + clientul, pe http://localhost:3000
+npm run worker                    # în alt terminal
+npm run mock:notifications        # în alt terminal
+```
+
+- În producție, serverul servește și clientul: `http://localhost:3000/` deschide aplicația, iar
+  rutele React Router (`/login`, `/imports/17`) primesc `index.html`. Sub `/api`, o rută
+  necunoscută rămâne 404 JSON.
+- `COOKIE_SECURE=true` doar în spatele HTTPS. Pe `http://localhost`, browserul nu păstrează un
+  cookie `Secure`: login-ul întoarce 200, dar orice cerere următoare dă 401. Pentru demonstrația
+  locală, `COOKIE_SECURE=false`.
+- Seed-ul refuză să ruleze cu `NODE_ENV=production`, pentru că șterge baza. Pentru datele
+  demonstrației, suprascrierea e explicită: `NODE_ENV=development npm run seed`, apoi
+  `npm run csv -- --samples`.
+- `npm run smoke` verifică aplicația pornită, cap-coadă, prin HTTP: fluxurile F1–F4, invarianții
+  I1, I2, I6, I7 și notificările. Are nevoie de o bază pe care setul standard de fișiere CSV nu a
+  fost încă importat, deci după smoke test se reface seed-ul (fișierele CSV rămân aceleași).
+- Pe macOS, testele de încărcare și orice măsurătoare lungă se rulează cu `caffeinate -i …`: un
+  Idle Sleep al laptopului oprește toate procesele și arată ca o aplicație blocată (detalii în
+  `docs/testing.md`). `npm run bench:dbp` ține singur sistemul treaz.
+- `LOG_LEVEL=debug` scrie durata fiecărei cereri API. Cererile peste 1 s apar mereu, ca `warn`
+  („Cerere lentă”).
+
 ## Date de dezvoltare (seed)
 
 ```bash
@@ -73,6 +108,15 @@ npm run csv -- --rows 1000 --error-rate 0.03 --delimiter semicolon --partition 2
 Setul standard: `valid-virgula`, `valid-punct-virgula` (cu BOM și CRLF, ca din Excel), `erori-3`,
 `erori-10`, `mare-100k`, `partitie-1-din-5` … `partitie-5-din-5`, `profesor`.
 
+- Fiecare fișier își ia cheile din partiția lui (`k/12`), deci rândurile valide nu au chei comune
+  între fișiere: setul se poate importa **integral pe aceeași bază, în orice ordine**, iar fiecare
+  import dă exact erorile din `.expected.json` (fără `GRADE_CONFLICT` în plus).
+- Excepția intenționată: `valid-virgula` și `valid-punct-virgula` au aceeași partiție, deci aceleași
+  chei și note. Perechea e testul pentru D1: al doilea import iese `COMPLETED`, cu toate rândurile
+  „deja prezent” (`skippedRows` = 1000, `appliedRows` = 0).
+- `mare-100k` are nevoie de 100.000 de chei libere pe partiție. Cu seed-ul implicit (200.000 de
+  note) sunt 103.333; cu mai multe note, generatorul poate refuza fișierul.
+
 ### Conturi de dezvoltare
 
 Există doar în seed; parolele sunt doar pentru dezvoltare.
@@ -96,6 +140,11 @@ Există doar în seed; parolele sunt doar pentru dezvoltare.
 | `npm run migrate -- down`   | anulează ultima migrare                             |
 | `npm run seed`              | recreează baza cu date de dezvoltare                |
 | `npm run csv`               | generează fișiere CSV de test                       |
+| `npm run bench:dbp`         | benchmark-ul DBP (E1–E3, costul indecșilor)         |
+| `npm run smoke`             | verificarea cap-coadă a aplicației pornite (F1–F4)  |
+
+Tipurile de teste, invarianții I1–I7 cu testele lor, raportul de coverage și excluderile justificate
+sunt în `docs/testing.md`.
 
 ## Autentificare (pentru client)
 
@@ -117,6 +166,19 @@ Există doar în seed; parolele sunt doar pentru dezvoltare.
   nu 403 (I7).
 - Erorile se aruncă ca `AppError` (`server/src/errors.js`); handler-ul comun produce formatul din
   Contracte.
+
+## Indecși și benchmark (DBP)
+
+Indecșii pentru rapoarte și catalog sunt în migrarea separată
+`server/src/db/migrations/009-add-query-indexes.js`. `npm run bench:dbp` își creează o bază
+proprie, într-un director temporar (seed 42, 200.000 de note), măsoară cu și fără ei, apoi rescrie
+`docs/packages/dbp/results.md`, `results.json` și `plans/`. Rularea durează ≈ 1,5 minute, iar
+baza de dezvoltare nu e atinsă. Interpretarea e în `docs/packages/dbp/README.md`, decizia în
+`docs/adr/dbp-queries.md`.
+
+O interogare nouă pe `grades` trebuie verificată cu `EXPLAIN QUERY PLAN`. Un index nou poate
+schimba planul altor interogări: sortarea după nume a încetinit de 4 ori până la măsurare.
+Planurile importante sunt fixate în `server/test/db/query-indexes.test.js`.
 
 ## Note pentru cod care scrie în baza de date
 
@@ -149,8 +211,18 @@ Există doar în seed; parolele sunt doar pentru dezvoltare.
 
 Toate rutele de mai jos sunt doar pentru Admin, cu excepția celor marcate „ambele”. Un profesor
 primește 403 pe orice rută de admin (înaintea validării), fără cookie 401. Nu există `DELETE`: un
-cont se dezactivează (`isActive: false`). Listele cu offset întorc `{ items, page, pageSize, total }`;
-POST întoarce 201 cu obiectul creat, PATCH 200 cu obiectul modificat (corp gol → 400 `EMPTY_BODY`).
+cont se dezactivează (`isActive: false`). Listele cu offset întorc `{ items, page, pageSize, total }`.
+
+- **POST** (D14): 201, obiectul creat direct în corp (fără înveliș) și `Location: /api/<resursa>/<id>`.
+  Corpul are exact forma de la `GET /:id` și de la PATCH. Excepții: `POST /api/auth/login` întoarce
+  `{ user }`, iar `POST /api/imports` 202 sau 200 cu `duplicate: true`.
+- **GET `/:id`** există pentru toate cele patru resurse: users și students doar pentru admin,
+  disciplines și sessions pentru ambele roluri. Un id inexistent dă 404.
+- **PATCH** (D15): 200 cu obiectul modificat, inclusiv când valorile trimise sunt cele existente.
+  Corp gol → 400 `VALIDATION_ERROR`, „Trimite cel puțin un câmp de modificat.” (`details`:
+  `body: EMPTY_BODY`).
+- **Id-uri inexistente** (D17): în URL sau în query (`professorId`, `uploaderId`, `sessionId`,
+  `disciplineId`) → 404; în corp (`professorId` la discipline) → 400 `VALIDATION_ERROR`.
 
 | Rută                                                  | Parametri / corp                                                                            | Reguli                                                                            |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -175,6 +247,32 @@ name } }`; sesiune `{ id, code, academicYear, type, startDate, endDate }`.
   (`PATCH /api/disciplines/:id` cu alt `professorId`). Importurile lui vechi rămân ale lui.
 - Valorile unice le verifică indexul UNIQUE din baza de date (`server/src/db/unique.js`), nu un
   SELECT înainte de INSERT, deci și două cereri simultane primesc corect 201 + 409.
+
+## Rapoarte și catalog (pentru client și k6)
+
+Ambele roluri. Toate rutele cer `sessionId` (D11). O sesiune inexistentă dă 404, iar o disciplină a
+altui profesor (sau inexistentă) dă tot 404. Fără `disciplineId`, profesorul primește doar
+disciplinele lui. Agregările se fac în SQL: `average` are 2 zecimale, `passRate` e o fracțiune între
+0 și 1 cu 4 zecimale (procentul îl formatează UI-ul), iar promovat înseamnă notă ≥ 5.
+
+| Rută                                 | Parametri                                                                                                                                              | Răspuns                                                                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/reports/disciplines` (R1)  | `sessionId`, `studyYear`, `semester`                                                                                                                   | `{ items: [{ discipline: { id, code, name }, gradeCount, average, min, max, passRate }] }`, sortat după cod, doar discipline cu note                    |
+| `GET /api/reports/distribution` (R2) | `sessionId`, `disciplineId` (obligatorii)                                                                                                              | `{ items: [{ value, count }] }`, mereu 10 elemente (1…10)                                                                                               |
+| `GET /api/reports/groups` (R3)       | `sessionId`, `disciplineId` (obligatorii)                                                                                                              | `{ items: [{ groupCode, gradeCount, average, passRate }] }`, sortat după grupă                                                                          |
+| `GET /api/reports/:type/export`      | ca la raportul `disciplines` / `distribution` / `groups`                                                                                               | `text/csv`                                                                                                                                              |
+| `GET /api/grades` (R4)               | `sessionId`, `disciplineId`, `groupCode`, `minValue`, `maxValue`, `matricol` (prefix), `sort=studentName\|value\|examDate` (cu `-`), `limit`, `cursor` | `{ items: [{ id, value, examDate, student: { id, matricol, lastName, firstName, groupCode }, discipline: { id, code, name }, importId }], nextCursor }` |
+| `GET /api/grades/export`             | aceleași filtre, fără `limit` / `cursor`                                                                                                               | `text/csv` în streaming                                                                                                                                 |
+
+- Sortarea implicită a catalogului, și a exportului lui, e `studentName` (D16): nume, prenume, apoi
+  id; cu `-studentName`, toate trei descrescător. Comparația e binară (BINARY), deci numele care
+  încep cu Ș, Ț, Ă, Â sau Î ajung după Z.
+- `nextCursor` se trimite neschimbat, cu aceleași filtre și aceeași sortare; altfel 400
+  `INVALID_CURSOR`. `limit` se poate schimba între pagini.
+- `matricol` e doar prefix (`IE10` găsește `IE10234`), litere și cifre. `minValue > maxValue` dă 400
+  `INVALID_RANGE`.
+- Exportul catalogului citește câte 1.000 de note cu cursorul și le scrie direct în răspuns
+  (`Transfer-Encoding: chunked`), deci memoria nu crește cu mărimea exportului.
 
 ## Note pentru paginare și exporturi
 

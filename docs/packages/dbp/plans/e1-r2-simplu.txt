@@ -1,0 +1,2 @@
+SEARCH g USING INDEX bench_grades_session (session_id=?)
+USE TEMP B-TREE FOR GROUP BY

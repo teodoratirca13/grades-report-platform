@@ -160,3 +160,10 @@ describe('serializeImport', () => {
     expect(() => serializeImport(imp, { id: 1, role: 'ADMIN' })).toThrow(TypeError);
   });
 });
+
+describe('serializerele de administrare', () => {
+  it('serializeDiscipline cere disciplina încărcată cu titularul (include: professor)', async () => {
+    const { serializeDiscipline } = await import('../../src/api/serializers/admin.js');
+    expect(() => serializeDiscipline({ id: 1, code: 'TW-3' })).toThrow(TypeError);
+  });
+});

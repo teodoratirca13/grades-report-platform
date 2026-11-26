@@ -117,8 +117,12 @@ export function generateCsv({
 
   // Mulțimea cheilor libere, ca indici (student, disciplină, sesiune), amestecată cu o sămânță FIXĂ
   // a fișierului: așa partițiile k/n ale aceleiași sămânțe sunt disjuncte.
+  //
+  // Lista se construiește pe TOATE disciplinele, și pentru fișierul unui profesor: așa are aceeași
+  // ordine după amestecare ca a celorlalte fișiere, iar partiția lui e disjunctă de ale lor.
+  // Filtrarea la disciplinele profesorului se face DUPĂ ce se ia partiția.
   const S = catalog.students.length;
-  const D = allowedDisciplines.length;
+  const D = catalog.disciplines.length;
   const T = endedSessions.length;
   const free = [];
   for (let s = 0; s < S; s += 1) {
@@ -126,7 +130,7 @@ export function generateCsv({
       for (let t = 0; t < T; t += 1) {
         const key = keyOf(
           catalog.students[s].matricol,
-          allowedDisciplines[d].code,
+          catalog.disciplines[d].code,
           endedSessions[t].code,
         );
         if (!existing.has(key)) free.push((s * D + d) * T + t);
@@ -135,7 +139,15 @@ export function generateCsv({
   }
   createRandom(seed).shuffle(free);
   const chunkSize = Math.floor(free.length / part.count);
-  const chunk = free.slice((part.index - 1) * chunkSize, part.index * chunkSize);
+  const partitionKeys = free.slice((part.index - 1) * chunkSize, part.index * chunkSize);
+  const allowedIndexes = new Set(
+    catalog.disciplines.flatMap((discipline, d) =>
+      allowedDisciplines.includes(discipline) ? [d] : [],
+    ),
+  );
+  const chunk = professorEmail
+    ? partitionKeys.filter((index) => allowedIndexes.has(Math.floor(index / T) % D))
+    : partitionKeys;
 
   const invalidCount = Math.round(rows * errorRate);
   const freshKeysNeeded = rows; // fiecare rând primește o cheie nouă (cele reutilizate o ignoră)
@@ -188,7 +200,7 @@ export function generateCsv({
     const session = endedSessions[t];
     const row = {
       matricol: catalog.students[s].matricol,
-      cod_disciplina: allowedDisciplines[d].code,
+      cod_disciplina: catalog.disciplines[d].code,
       sesiune: session.code,
       nota: validValue(),
       data_examen: dateIn(session),

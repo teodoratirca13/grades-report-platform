@@ -26,6 +26,8 @@
     "migrate": "npm run migrate -w @catalog/server",
     "seed": "node scripts/seed.js",
     "csv": "node scripts/generate-csv.js",
+    "bench:dbp": "node scripts/bench-dbp.js",
+    "smoke": "node scripts/smoke.js",
     "build": "npm run build -w @catalog/client"
   },
   "devDependencies": {

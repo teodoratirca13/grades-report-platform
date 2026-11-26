@@ -100,5 +100,12 @@ export function createUserService({ sequelize, models, hashPassword = defaultHas
     });
   }
 
-  return { list, create, update };
+  /** Un utilizator după id, altfel 404. */
+  async function get(id) {
+    const user = await User.findByPk(id);
+    if (!user) throw new NotFoundError('Utilizatorul nu există.');
+    return user;
+  }
+
+  return { list, get, create, update };
 }

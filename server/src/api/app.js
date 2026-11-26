@@ -7,7 +7,9 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { silentLogger } from '../logger.js';
 import { createErrorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { createRequestLog } from './middleware/request-log.js';
 import { createApiRouter } from './routes/index.js';
+import { createSpaRouter } from './spa.js';
 
 /** Limita pentru corpurile JSON; fișierele CSV vin prin multipart, cu limita lor (MAX_UPLOAD_MB). */
 export const JSON_BODY_LIMIT = '100kb';
@@ -17,8 +19,10 @@ export const JSON_BODY_LIMIT = '100kb';
  * @param {ReturnType<import('../config/index.js').loadConfig>} deps.config
  * @param {ReturnType<import('../db/index.js').createDatabase>} deps.db
  * @param {ReturnType<import('../logger.js').createLogger>} [deps.logger]
+ * @param {string|null} [deps.clientDir] build-ul clientului (client/dist), servit pe aceeași origine;
+ *   null în dezvoltare și în teste, unde clientul vine de la Vite
  */
-export function createApp({ config, db, logger = silentLogger }) {
+export function createApp({ config, db, logger = silentLogger, clientDir = null }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('env', config.env);
@@ -29,6 +33,7 @@ export function createApp({ config, db, logger = silentLogger }) {
 
   app.use(
     '/api',
+    createRequestLog(logger),
     (_req, res, next) => {
       // Răspunsurile API conțin date personale și depind de utilizator: nu se păstrează în cache.
       res.set('Cache-Control', 'no-store');
@@ -36,6 +41,8 @@ export function createApp({ config, db, logger = silentLogger }) {
     },
     createApiRouter({ config, db, logger }),
   );
+
+  if (clientDir) app.use(createSpaRouter(clientDir));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler({ logger }));

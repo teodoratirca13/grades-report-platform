@@ -5,6 +5,7 @@
 // parametrii trimiși; un import al altuia întoarce 404, nu 403.
 import { Op } from 'sequelize';
 import { ROLE, WHOLE_ROW_COLUMN } from '@catalog/shared/constants.js';
+import { NotFoundError } from '../errors.js';
 import { findOwnedOr404 } from '../api/authorization.js';
 import {
   cursorPage,
@@ -25,7 +26,7 @@ const IMPORT_SORT_ATTRIBUTES = Object.freeze({
 });
 
 /** Ordinea fixă a erorilor: rowNumber, apoi id. */
-const ERROR_ORDER = Object.freeze([
+export const ROW_ERROR_ORDER = Object.freeze([
   ['rowNumber', 'ASC'],
   ['id', 'ASC'],
 ]);
@@ -44,6 +45,22 @@ export function serializeRowError(rowError) {
   };
 }
 
+/** Condiția pentru erorile unui import, cu filtrele opționale. */
+export function rowErrorWhere(importId, { code, column }) {
+  const where = { importId };
+  if (code) where.code = code;
+  if (column) where.columnName = column;
+  return where;
+}
+
+/**
+ * Filtrele care definesc o interogare de erori (pentru hash-ul cursorului). Exportat pentru
+ * benchmark-ul DBP, care construiește cursorul unei pagini adânci.
+ */
+export function rowErrorCursorFilters(importId, { code, column }) {
+  return { resource: 'import-errors', importId, code, column };
+}
+
 /**
  * @param {object} deps
  * @param {object} deps.models
@@ -59,6 +76,10 @@ export function createImportQueryService({ models, exportBatchSize = EXPORT_BATC
    *   `from` / `to`: momente (Date); `from` inclusiv, `to` exclusiv.
    */
   async function list(user, { page, pageSize, status, from, to, uploaderId, sort }) {
+    // D17: un id din query care nu există → 404 (nu o listă goală, care ar ascunde o greșeală).
+    if (uploaderId !== undefined && !(await User.findByPk(uploaderId, { attributes: ['id'] }))) {
+      throw new NotFoundError('Utilizatorul nu există.');
+    }
     const where = {};
     if (status) where.status = status;
     if (from || to) {
@@ -69,7 +90,7 @@ export function createImportQueryService({ models, exportBatchSize = EXPORT_BATC
     if (user.role === ROLE.ADMIN) {
       if (uploaderId !== undefined) where.uploaderId = uploaderId;
     } else {
-      // Profesorul: doar importurile lui. Un uploaderId al altcuiva dă o listă goală, nu datele lui.
+      // Profesorul: doar importurile lui. Un uploaderId existent, al altcuiva, dă o listă goală.
       where.uploaderId = user.id;
       if (uploaderId !== undefined && uploaderId !== user.id) where.id = { [Op.in]: [] };
     }
@@ -98,30 +119,15 @@ export function createImportQueryService({ models, exportBatchSize = EXPORT_BATC
     });
   }
 
-  function errorWhere(importId, { code, column }) {
-    const where = { importId };
-    if (code) where.code = code;
-    if (column) where.columnName = column;
-    return where;
-  }
-
-  /** Filtrele care definesc o interogare de erori (pentru hash-ul cursorului). */
-  const errorFilters = (importId, { code, column }) => ({
-    resource: 'import-errors',
-    importId,
-    code,
-    column,
-  });
-
   /**
    * Erorile pe rând ale unui import, cu cursor pe (rowNumber, id).
    * @param {number} importId importul, deja verificat cu findVisible
    * @param {{ code?: string[], column?: string[], limit: number, cursor?: string }} query
    */
   async function listErrors(importId, { code, column, limit, cursor }) {
-    const filters = errorFilters(importId, { code, column });
+    const filters = rowErrorCursorFilters(importId, { code, column });
     const after = decodeCursor(cursor, { filters, types: ['number'] });
-    const where = errorWhere(importId, { code, column });
+    const where = rowErrorWhere(importId, { code, column });
     const rows = await RowError.findAll({
       where: after
         ? {
@@ -134,7 +140,7 @@ export function createImportQueryService({ models, exportBatchSize = EXPORT_BATC
             ],
           }
         : where,
-      order: ERROR_ORDER,
+      order: ROW_ERROR_ORDER,
       limit: limit + 1,
     });
     return cursorPage(rows, {
@@ -150,7 +156,7 @@ export function createImportQueryService({ models, exportBatchSize = EXPORT_BATC
    * keyset (nu OFFSET), deci costul unui lot nu crește cu poziția în export.
    */
   async function* iterateErrors(importId, { code, column }) {
-    const where = errorWhere(importId, { code, column });
+    const where = rowErrorWhere(importId, { code, column });
     let after = null;
     for (;;) {
       const rows = await RowError.findAll({
@@ -165,7 +171,7 @@ export function createImportQueryService({ models, exportBatchSize = EXPORT_BATC
               ],
             }
           : where,
-        order: ERROR_ORDER,
+        order: ROW_ERROR_ORDER,
         limit: exportBatchSize,
       });
       for (const row of rows) yield serializeRowError(row);

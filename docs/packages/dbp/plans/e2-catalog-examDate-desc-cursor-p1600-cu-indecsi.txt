@@ -1,0 +1,3 @@
+SEARCH Grade USING INDEX grades_session_exam_date_idx (session_id=? AND exam_date<?)
+SEARCH student USING INTEGER PRIMARY KEY (rowid=?)
+SEARCH discipline USING INTEGER PRIMARY KEY (rowid=?)

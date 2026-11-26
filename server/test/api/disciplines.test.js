@@ -81,6 +81,15 @@ describe('GET /api/disciplines', () => {
       codes(await profAgent.get(`/api/disciplines?professorId=${profA.id}`).expect(200)),
     ).toEqual(['BD-2', 'TW-3']);
   });
+
+  it('un professorId inexistent dă 404 (D17); unul existent, fără discipline, dă listă goală', async () => {
+    const agent = await loginAs(ctx.app, admin);
+    const res = await agent.get('/api/disciplines?professorId=9999').expect(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+    const empty = await agent.get(`/api/disciplines?professorId=${admin.id}`).expect(200);
+    expect(empty.body).toMatchObject({ items: [], total: 0 });
+    await (await loginAs(ctx.app, profA)).get('/api/disciplines?professorId=9999').expect(404);
+  });
 });
 
 describe('GET /api/disciplines/:id', () => {
