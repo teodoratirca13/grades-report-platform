@@ -31,6 +31,41 @@ Rulează `npm run test:asy` pentru scenariile workerului. Demonstrația și rezu
 [pachetul ASY](docs/packages/asy/README.md), iar componentele sunt descrise în
 [arhitectură](docs/architecture.md).
 
+### Rulare în producție
+
+Verificată pe o copie curată a proiectului (doar fișierele din Git), cu pașii de mai jos și
+`npm run smoke`.
+
+```bash
+cp .env.example .env
+# în .env: NODE_ENV=production și un JWT_SECRET nou, de exemplu cu
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+npm ci
+npm run migrate
+npm run build                     # client/dist; serverul refuză să pornească în producție fără el
+npm start                         # API + clientul, pe http://localhost:3000
+npm run worker                    # în alt terminal
+npm run mock:notifications        # în alt terminal
+```
+
+- În producție, serverul servește și clientul: `http://localhost:3000/` deschide aplicația, iar
+  rutele React Router (`/login`, `/imports/17`) primesc `index.html`. Sub `/api`, o rută
+  necunoscută rămâne 404 JSON.
+- `COOKIE_SECURE=true` doar în spatele HTTPS. Pe `http://localhost`, browserul nu păstrează un
+  cookie `Secure`: login-ul întoarce 200, dar orice cerere următoare dă 401. Pentru demonstrația
+  locală, `COOKIE_SECURE=false`.
+- Seed-ul refuză să ruleze cu `NODE_ENV=production`, pentru că șterge baza. Pentru datele
+  demonstrației, suprascrierea e explicită: `NODE_ENV=development npm run seed`, apoi
+  `npm run csv -- --samples`.
+- `npm run smoke` verifică aplicația pornită, cap-coadă, prin HTTP: fluxurile F1–F4, invarianții
+  I1, I2, I6, I7 și notificările. Are nevoie de o bază pe care setul standard de fișiere CSV nu a
+  fost încă importat, deci după smoke test se reface seed-ul (fișierele CSV rămân aceleași).
+- Pe macOS, testele de încărcare și orice măsurătoare lungă se rulează cu `caffeinate -i …`: un
+  Idle Sleep al laptopului oprește toate procesele și arată ca o aplicație blocată (detalii în
+  `docs/testing.md`). `npm run bench:dbp` ține singur sistemul treaz.
+- `LOG_LEVEL=debug` scrie durata fiecărei cereri API. Cererile peste 1 s apar mereu, ca `warn`
+  („Cerere lentă”).
+
 ## Date de dezvoltare (seed)
 
 ```bash
@@ -105,6 +140,11 @@ Există doar în seed; parolele sunt doar pentru dezvoltare.
 | `npm run migrate -- down`   | anulează ultima migrare                             |
 | `npm run seed`              | recreează baza cu date de dezvoltare                |
 | `npm run csv`               | generează fișiere CSV de test                       |
+| `npm run bench:dbp`         | benchmark-ul DBP (E1–E3, costul indecșilor)         |
+| `npm run smoke`             | verificarea cap-coadă a aplicației pornite (F1–F4)  |
+
+Tipurile de teste, invarianții I1–I7 cu testele lor, raportul de coverage și excluderile justificate
+sunt în `docs/testing.md`.
 
 ## Autentificare (pentru client)
 
@@ -126,6 +166,19 @@ Există doar în seed; parolele sunt doar pentru dezvoltare.
   nu 403 (I7).
 - Erorile se aruncă ca `AppError` (`server/src/errors.js`); handler-ul comun produce formatul din
   Contracte.
+
+## Indecși și benchmark (DBP)
+
+Indecșii pentru rapoarte și catalog sunt în migrarea separată
+`server/src/db/migrations/009-add-query-indexes.js`. `npm run bench:dbp` își creează o bază
+proprie, într-un director temporar (seed 42, 200.000 de note), măsoară cu și fără ei, apoi rescrie
+`docs/packages/dbp/results.md`, `results.json` și `plans/`. Rularea durează ≈ 1,5 minute, iar
+baza de dezvoltare nu e atinsă. Interpretarea e în `docs/packages/dbp/README.md`, decizia în
+`docs/adr/dbp-queries.md`.
+
+O interogare nouă pe `grades` trebuie verificată cu `EXPLAIN QUERY PLAN`. Un index nou poate
+schimba planul altor interogări: sortarea după nume a încetinit de 4 ori până la măsurare.
+Planurile importante sunt fixate în `server/test/db/query-indexes.test.js`.
 
 ## Note pentru cod care scrie în baza de date
 
