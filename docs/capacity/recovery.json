@@ -1,0 +1,104 @@
+{
+  "elapsedSeconds": 215,
+  "before": [
+    {
+      "id": 2,
+      "status": "APPLYING",
+      "appliedRows": 73000,
+      "attempts": 1,
+      "checkpoint": 73001
+    },
+    {
+      "id": 3,
+      "status": "APPLYING",
+      "appliedRows": 71000,
+      "attempts": 1,
+      "checkpoint": 71001
+    },
+    {
+      "id": 4,
+      "status": "APPLYING",
+      "appliedRows": 71000,
+      "attempts": 1,
+      "checkpoint": 71001
+    },
+    {
+      "id": 5,
+      "status": "APPLYING",
+      "appliedRows": 71000,
+      "attempts": 1,
+      "checkpoint": 71001
+    },
+    {
+      "id": 6,
+      "status": "APPLYING",
+      "appliedRows": 71000,
+      "attempts": 1,
+      "checkpoint": 71001
+    }
+  ],
+  "after": [
+    {
+      "id": 2,
+      "status": "COMPLETED",
+      "appliedRows": 100000,
+      "attempts": 2,
+      "checkpoint": 100001
+    },
+    {
+      "id": 3,
+      "status": "COMPLETED",
+      "appliedRows": 100000,
+      "attempts": 2,
+      "checkpoint": 100001
+    },
+    {
+      "id": 4,
+      "status": "COMPLETED",
+      "appliedRows": 100000,
+      "attempts": 2,
+      "checkpoint": 100001
+    },
+    {
+      "id": 5,
+      "status": "COMPLETED",
+      "appliedRows": 100000,
+      "attempts": 2,
+      "checkpoint": 100001
+    },
+    {
+      "id": 6,
+      "status": "COMPLETED",
+      "appliedRows": 100000,
+      "attempts": 2,
+      "checkpoint": 100001
+    }
+  ],
+  "counts": [
+    {
+      "id": 2,
+      "count": 100000,
+      "distinctRows": 100000
+    },
+    {
+      "id": 3,
+      "count": 100000,
+      "distinctRows": 100000
+    },
+    {
+      "id": 4,
+      "count": 100000,
+      "distinctRows": 100000
+    },
+    {
+      "id": 5,
+      "count": 100000,
+      "distinctRows": 100000
+    },
+    {
+      "id": 6,
+      "count": 100000,
+      "distinctRows": 100000
+    }
+  ]
+}

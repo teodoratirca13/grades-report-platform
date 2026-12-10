@@ -1,0 +1,286 @@
+{
+  "environment": {
+    "os": "win32 10.0.26300",
+    "cpu": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx  ",
+    "logicalCpus": 8,
+    "memoryGiB": 6,
+    "node": "v26.8.2"
+  },
+  "measurements": [
+    {
+      "vus": 0,
+      "imports": 1,
+      "rowsPerImport": 100000,
+      "seedGrades": 200000,
+      "duration": null,
+      "jobs": [
+        {
+          "id": 2,
+          "status": "COMPLETED",
+          "appliedRows": 100000,
+          "failureCode": null,
+          "uploadMs": 2185,
+          "elapsedMs": 83443
+        }
+      ],
+      "resources": {
+        "apiProcessCpuPctOneCore": 3,
+        "apiProcessPeakRssMiB": 336,
+        "workerCpuPctOneCore": 71,
+        "workerPeakRssMiB": 179
+      }
+    },
+    {
+      "vus": 5,
+      "imports": 5,
+      "rowsPerImport": 100000,
+      "seedGrades": 200000,
+      "duration": "3m",
+      "exit": 0,
+      "jobs": [
+        {
+          "id": 2,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 6,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 4,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 3,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 5,
+          "status": "TIMEOUT"
+        }
+      ],
+      "resources": {
+        "apiProcessCpuPctOneCore": 23,
+        "apiProcessPeakRssMiB": 259,
+        "workerCpuPctOneCore": 75,
+        "workerPeakRssMiB": 254
+      },
+      "requests": 790,
+      "throughput": 4.361869219732695,
+      "p50Ms": 105.2477,
+      "p95Ms": 440.53617999999886,
+      "errorRate": 0,
+      "k6Raw": "k6-5.json",
+      "databaseAtEnd": [
+        {
+          "id": 2,
+          "status": "APPLYING",
+          "appliedRows": 73000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 73001,
+          "attempts": 1
+        },
+        {
+          "id": 3,
+          "status": "APPLYING",
+          "appliedRows": 71000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 71001,
+          "attempts": 1
+        },
+        {
+          "id": 4,
+          "status": "APPLYING",
+          "appliedRows": 71000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 71001,
+          "attempts": 1
+        },
+        {
+          "id": 5,
+          "status": "APPLYING",
+          "appliedRows": 71000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 71001,
+          "attempts": 1
+        },
+        {
+          "id": 6,
+          "status": "APPLYING",
+          "appliedRows": 71000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 71001,
+          "attempts": 1
+        }
+      ]
+    },
+    {
+      "vus": 20,
+      "imports": 5,
+      "rowsPerImport": 100000,
+      "seedGrades": 200000,
+      "duration": "3m",
+      "exit": 99,
+      "jobs": [
+        {
+          "id": 6,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 4,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 2,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 3,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 5,
+          "status": "TIMEOUT"
+        }
+      ],
+      "resources": {
+        "apiProcessCpuPctOneCore": 54,
+        "apiProcessPeakRssMiB": 329,
+        "workerCpuPctOneCore": 80,
+        "workerPeakRssMiB": 274
+      },
+      "requests": 2374,
+      "throughput": 13.05843653705702,
+      "p50Ms": 319.5066,
+      "p95Ms": 1651.3982549999998,
+      "errorRate": 0,
+      "k6Raw": "k6-20.json",
+      "databaseAtEnd": [
+        {
+          "id": 2,
+          "status": "APPLYING",
+          "appliedRows": 80000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 80001,
+          "attempts": 1
+        },
+        {
+          "id": 3,
+          "status": "APPLYING",
+          "appliedRows": 79000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 79001,
+          "attempts": 1
+        },
+        {
+          "id": 4,
+          "status": "APPLYING",
+          "appliedRows": 79000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 79001,
+          "attempts": 1
+        },
+        {
+          "id": 5,
+          "status": "APPLYING",
+          "appliedRows": 79000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 79001,
+          "attempts": 1
+        },
+        {
+          "id": 6,
+          "status": "APPLYING",
+          "appliedRows": 78000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 78001,
+          "attempts": 1
+        }
+      ]
+    },
+    {
+      "vus": 50,
+      "imports": 5,
+      "rowsPerImport": 100000,
+      "seedGrades": 200000,
+      "duration": "3m",
+      "exit": 0,
+      "jobs": [
+        {
+          "id": 2,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 5,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 4,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 3,
+          "status": "TIMEOUT"
+        },
+        {
+          "id": 6,
+          "status": "TIMEOUT"
+        }
+      ],
+      "resources": {
+        "apiProcessCpuPctOneCore": 56,
+        "apiProcessPeakRssMiB": 315,
+        "workerCpuPctOneCore": 80,
+        "workerPeakRssMiB": 281
+      },
+      "requests": 2544,
+      "throughput": 13.552220437800955,
+      "p50Ms": 2586.0625,
+      "p95Ms": 4671.44242,
+      "errorRate": 0,
+      "k6Raw": "k6-50.json",
+      "databaseAtEnd": [
+        {
+          "id": 2,
+          "status": "APPLYING",
+          "appliedRows": 82000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 82001,
+          "attempts": 1
+        },
+        {
+          "id": 3,
+          "status": "APPLYING",
+          "appliedRows": 81000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 81001,
+          "attempts": 1
+        },
+        {
+          "id": 4,
+          "status": "APPLYING",
+          "appliedRows": 80000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 80001,
+          "attempts": 1
+        },
+        {
+          "id": 5,
+          "status": "APPLYING",
+          "appliedRows": 80000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 80001,
+          "attempts": 1
+        },
+        {
+          "id": 6,
+          "status": "APPLYING",
+          "appliedRows": 79000,
+          "validationCheckpoint": 100001,
+          "applyCheckpoint": 79001,
+          "attempts": 1
+        }
+      ]
+    }
+  ]
+}

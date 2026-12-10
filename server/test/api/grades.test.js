@@ -367,3 +367,15 @@ describe('GET /api/grades/export', () => {
     expect(queries.every((sql) => /LIMIT 4\b/.test(sql) && !/OFFSET/i.test(sql))).toBe(true);
   });
 });
+
+it('returnează opțiuni distincte de catalog și respectă vizibilitatea profesorului', async () => {
+  const agent = await loginAs(ctx.app, data.profB);
+  const scope = '/api/grades/filter-options?sessionId=' + data.session.id;
+  const visible = await agent.get(scope).expect(200);
+  expect(visible.body).toEqual({ groups: ['1051'], matricolPrefixes: ['IE101'] });
+  await agent.get(scope + '&disciplineId=' + data.tw.id).expect(404);
+  const empty = await agent
+    .get('/api/grades/filter-options?sessionId=' + data.otherSession.id)
+    .expect(200);
+  expect(empty.body).toEqual({ groups: [], matricolPrefixes: [] });
+});

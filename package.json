@@ -28,10 +28,13 @@
     "csv": "node scripts/generate-csv.js",
     "bench:dbp": "node scripts/bench-dbp.js",
     "smoke": "node scripts/smoke.js",
-    "build": "npm run build -w @catalog/client"
+    "build": "npm run build -w @catalog/client",
+    "test:e2e": "npm run build && playwright test",
+    "test:load": "node load/run.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@vitest/coverage-v8": "^5.1.1",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
