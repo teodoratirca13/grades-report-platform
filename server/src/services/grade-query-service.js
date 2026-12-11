@@ -226,5 +226,27 @@ export function createGradeQueryService({ models, exportBatchSize = GRADES_EXPOR
     }
   }
 
-  return { list, iterate };
+  async function filterOptions(user, query) {
+    const group = Sequelize.col('student.group_code');
+    const prefix = Sequelize.fn('substr', Sequelize.col('student.matricol'), 1, 5);
+    const rows = await Grade.findAll({
+      attributes: [
+        [group, 'groupCode'],
+        [prefix, 'matricolPrefix'],
+      ],
+      where: { [Op.and]: filterWhere(user, query) },
+      include: [
+        { model: models.Student, as: 'student', attributes: [], required: true },
+        { model: models.Discipline, as: 'discipline', attributes: [], required: true },
+      ],
+      group: [group, prefix],
+      raw: true,
+    });
+    return {
+      groups: [...new Set(rows.map((row) => row.groupCode))].sort(),
+      matricolPrefixes: [...new Set(rows.map((row) => row.matricolPrefix))].sort(),
+    };
+  }
+
+  return { list, iterate, filterOptions };
 }

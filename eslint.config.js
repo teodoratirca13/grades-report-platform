@@ -29,7 +29,7 @@ export default [
     // Globalele Node DOAR în afara fișierelor pentru browser. În config-ul flat, `globals` din
     // blocuri diferite se combină, deci nu pot fi „scoase” ulterior cu `globals: {}`.
     files: ['**/*.js'],
-    ignores: BROWSER_SAFE_FILES,
+    ignores: [...BROWSER_SAFE_FILES, 'client/api.js', 'load/catalog.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   {
@@ -62,11 +62,12 @@ export default [
     },
   },
   {
-    files: ['client/**/*.jsx'],
+    files: ['client/**/*.jsx', 'client/api.js'],
     languageOptions: {
       globals: { ...globals.browser },
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  { files: ['load/catalog.js'], languageOptions: { globals: { __ENV: 'readonly' } } },
   prettier,
 ];

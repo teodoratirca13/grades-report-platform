@@ -107,3 +107,9 @@ comentariu.
 
 Lecția: un benchmark care măsoară doar interogările vizate de un index nu vede ce strică indexul în
 rest. De aceea E2 măsoară acum toate cele trei sortări ale catalogului.
+
+## Teo Z. · Frontend și teste integrate
+
+Codex a verificat cerințele, contractul și răspunsurile implementate în API înainte să extindă clientul. Un exemplu concret a fost afișarea erorilor pe rând. În modelul de date câmpul este column_name, dar răspunsul JSON îl numește column și folosește null pentru o eroare pe întregul rând. Inspecția serializerului a dus la corectarea coloanei din React și la afișarea explicită a erorilor pe întregul rând. Filtrul query este tot column.
+
+Fluxul de import a fost verificat cu Playwright pe un API și un worker real, pornite pe o bază sintetică izolată. Browserul a observat jobul în așteptare și cererile ulterioare de polling, apoi 97 de note aplicate, 3 rânduri invalide și exportul erorilor. Alt test a verificat că profesorul își păstrează sesiunea după reîncărcare și că API-ul blochează operațiile de administrator.

@@ -286,3 +286,13 @@ disciplinele lui. Agregările se fac în SQL: `average` are 2 zecimale, `passRat
 - Tranzacțiile din `withImmediateTransaction` rulează una câte una în același proces (altfel, peste 4
   scrieri simultane blochează thread pool-ul libuv). Nu deschide o tranzacție nouă în interiorul
   alteia: transmite `transaction` mai departe.
+
+## Verificări în browser și capacitate
+
+Pentru Playwright, instalează browserul cu `npx playwright install chromium`, apoi rulează
+`npm run test:e2e`. Testul construiește clientul și își pornește propriul API, worker și simulator
+pe date sintetice. Pe un sistem cu Chrome deja instalat poți seta variabila
+`PLAYWRIGHT_CHROME_CHANNEL=chrome` înainte de a rula testul.
+
+Pentru testul de încărcare, rulează `npm run test:load` după instalarea k6. Vezi
+[profilul de încărcare și rezultatele](docs/capacity.md) și [cerințele](docs/requirements.md).

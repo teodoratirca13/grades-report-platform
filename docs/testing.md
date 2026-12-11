@@ -164,3 +164,17 @@ jurnal).
   probabilă e aceeași ca mai sus, un sleep al sistemului în timpul rulării, dar momentul exact nu
   mai poate fi verificat. Dacă reapare cu sistemul treaz, soluția e o limită mai mare doar pentru
   acest scenariu, stabilită cu Miky.
+
+## Verificări Teo Z. din 10 decembrie 2026
+
+Pe Windows cu Node 26.8.2, build-ul, lint-ul și cele trei teste Playwright în Chrome au trecut. Fluxurile verificate cu date sintetice includ login, retransmiterea cu aceeași cheie de idempotență, upload, polling, rezultatul și exportul erorilor, permisiunile profesorului, editarea unei discipline, rapoartele și paginarea catalogului.
+
+Suita Vitest completă a avut 510 teste trecute din 511. Scenariul ASY pentru cinci importuri a câte 100.000 de rânduri a depășit limita de 180 de secunde, cu importuri încă în APPLYING. O rulare de diagnostic cu acest caz exclus și cu raportare la eșec a măsurat 97,62% statements și 91,12% branches. Rularea de diagnostic a mai întâlnit un timeout la testul de creare concurentă de utilizatori și o preluare suplimentară la testul SIGKILL. Ambele teste au trecut la reluare individuală. Raportul de coverage depășește pragurile, dar rezultatele suitei se raportează separat.
+
+Pe o bază izolată din testul de încărcare, workerul repornit a finalizat toate cele cinci importuri întrerupte, cu 100.000 de rânduri distincte fiecare. Rezultatele k6 și această verificare sunt în [raportul de capacitate](capacity.md).
+
+Scenariul oficial de volum a fost reluat separat, fără testul k6 și fără alte teste în paralel.
+A trecut în aproximativ 152 de secunde, incluzând inițializarea și verificarea că fiecare import a
+aplicat exact 100.000 de note fără rânduri respinse sau sărite. Astfel, toate cele 511 teste au
+trecut cumulat între rularea completă și reluarea izolată. Pragul de latență D19 pentru sarcina
+combinată rămâne neîndeplinit pe laptopul măsurat.

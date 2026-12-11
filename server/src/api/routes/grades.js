@@ -63,6 +63,17 @@ export function createGradesRouter({ requireAuth, gradeQueryService, reportScope
   });
 
   router.get(
+    '/grades/filter-options',
+    requireAuth,
+    validate({ query: z.object({ sessionId: id, disciplineId: id.optional() }) }),
+    async (req, res) => {
+      const query = req.validated.query;
+      await reportScope.resolve(req.user, query);
+      res.json(await gradeQueryService.filterOptions(req.user, query));
+    },
+  );
+
+  router.get(
     '/grades/export',
     requireAuth,
     validate({ query: exportGradesQuery }),
