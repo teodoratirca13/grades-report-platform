@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useParams } from 'react-router-dom';
 import { allPages, api, queryString } from './api.js';
 import { ImportHistory } from './imports.jsx';
+import { Icon } from './icons.jsx';
 import {
+  Badge,
   ErrorMessage,
+  PageHead,
   Fields,
   Filters,
   OffsetList,
@@ -65,7 +68,15 @@ const configs = {
         ['email', 'E-mail'],
         ['role', 'Rol'],
       ]),
-      ['Stare', (item) => (item.isActive ? 'Activ' : 'Inactiv')],
+      [
+        'Stare',
+        (item) =>
+          item.isActive ? (
+            <Badge status="COMPLETED">Activ</Badge>
+          ) : (
+            <Badge status="CANCELLED">Inactiv</Badge>
+          ),
+      ],
     ],
     filters: [
       search,
@@ -245,6 +256,7 @@ function AdminList({ resource }) {
       'Acțiuni',
       (item) => (
         <button
+          className="ghost small"
           onClick={() => {
             setNotice('');
             setEditor({ item });
@@ -273,16 +285,23 @@ function AdminList({ resource }) {
   );
   return (
     <>
-      <h2>{config.title}</h2>
-      <button
-        onClick={() => {
-          setNotice('');
-          setEditor({});
-        }}
-      >
-        Adaugă
-      </button>
-      {notice && <p role="status">{notice}</p>}
+      <div className="section-head">
+        <h2>{config.title}</h2>
+        <button
+          onClick={() => {
+            setNotice('');
+            setEditor({});
+          }}
+        >
+          <Icon name="plus" size={17} />
+          Adaugă
+        </button>
+      </div>
+      {notice && (
+        <p role="status" className="notice">
+          {notice}
+        </p>
+      )}
       {editor &&
         (resource === 'disciplines' ? (
           <QueryState request={professors}>{editorForm}</QueryState>
@@ -318,21 +337,31 @@ function AdminList({ resource }) {
 
 function Resource() {
   const { resource } = useParams();
-  if (!Object.hasOwn(configs, resource)) return <p>Secțiunea nu există.</p>;
+  if (!Object.hasOwn(configs, resource)) return <p className="empty">Secțiunea nu există.</p>;
   return <AdminList key={resource} resource={resource} />;
 }
+
+const tabIcons = { users: 'users', students: 'users', disciplines: 'book', sessions: 'calendar' };
 
 export function Administration() {
   return (
     <>
-      <h1>Administrare</h1>
-      <nav aria-label="Secțiuni administrare" className="actions">
+      <PageHead
+        eyebrow="Panou de control"
+        title="Administrare"
+        lede="Conturi, studenți, discipline și sesiuni, plus monitorizarea tuturor importurilor."
+      />
+      <nav aria-label="Secțiuni administrare" className="tabs">
         {Object.entries(configs).map(([key, config]) => (
-          <Link key={key} to={'/admin/' + key}>
+          <NavLink key={key} to={'/admin/' + key}>
+            <Icon name={tabIcons[key]} size={16} />
             {config.title}
-          </Link>
+          </NavLink>
         ))}
-        <Link to="/admin/imports">Monitorizare importuri</Link>
+        <NavLink to="/admin/imports">
+          <Icon name="pulse" size={16} />
+          Monitorizare importuri
+        </NavLink>
       </nav>
       <Routes>
         <Route index element={<Navigate to="users" replace />} />

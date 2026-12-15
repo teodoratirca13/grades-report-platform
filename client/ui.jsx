@@ -1,5 +1,27 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, queryString } from './api.js';
+import { Icon } from './icons.jsx';
+
+export function PageHead({ eyebrow, title, lede, children }) {
+  return (
+    <div className="page-head">
+      <div>
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
+        {lede && <p className="lede">{lede}</p>}
+      </div>
+      {children && <div className="head-actions">{children}</div>}
+    </div>
+  );
+}
+
+export function Badge({ status, children }) {
+  return (
+    <span className="badge" data-status={status}>
+      {children}
+    </span>
+  );
+}
 
 export function useQuery(path, load = api) {
   const [result, setResult] = useState({});
@@ -47,9 +69,17 @@ export function ErrorMessage({ error }) {
 export function QueryState({ request, children }) {
   return (
     <>
-      {request.loading && <p role="status">Se încarcă…</p>}
+      {request.loading && (
+        <p role="status" className="loading">
+          Se încarcă…
+        </p>
+      )}
       <ErrorMessage error={request.error} />
-      {request.error && <button onClick={request.reload}>Încearcă din nou</button>}
+      {request.error && (
+        <button className="ghost" onClick={request.reload}>
+          Încearcă din nou
+        </button>
+      )}
       {request.data && children(request.data)}
     </>
   );
@@ -101,14 +131,17 @@ export function Filters({ fields, initial, apply }) {
         values={values}
         onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))}
       />
-      <button>Aplică filtrele</button>
+      <button>
+        <Icon name="filter" size={16} />
+        Aplică filtrele
+      </button>
     </form>
   );
 }
 
 export function Table({ columns, items, rowKey = (item) => item.id }) {
   return items.length === 0 ? (
-    <p>Nu sunt rezultate.</p>
+    <p className="empty">Nu sunt rezultate.</p>
   ) : (
     <div className="table-scroll">
       <table>
@@ -141,6 +174,7 @@ export function Download({ path, name, children = 'Exportă CSV' }) {
   return (
     <>
       <button
+        className="ghost"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -154,6 +188,7 @@ export function Download({ path, name, children = 'Exportă CSV' }) {
           }
         }}
       >
+        <Icon name="download" size={17} />
         {busy ? 'Se descarcă…' : children}
       </button>
       <ErrorMessage error={error} />
@@ -224,7 +259,7 @@ export function CursorList({ path, filters, columns, exportName }) {
           <Table columns={columns} items={[...result.items, ...(current?.items ?? [])]} />
           <ErrorMessage error={current?.error} />
           {cursor && (
-            <button disabled={current?.busy} onClick={loadMore}>
+            <button className="ghost" disabled={current?.busy} onClick={loadMore}>
               Încarcă mai multe
             </button>
           )}

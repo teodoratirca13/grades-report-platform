@@ -12,6 +12,14 @@ import {
 } from 'react-router-dom';
 import { api, sessionExpired } from './api.js';
 import { ErrorMessage } from './ui.jsx';
+import { Icon } from './icons.jsx';
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/fraunces/full-italic.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import { ImportDetail, ImportHistory, Upload } from './imports.jsx';
 import { Administration } from './admin.jsx';
 import './style.css';
@@ -41,53 +49,95 @@ function Login({ onLogin }) {
     }
   }
   return (
-    <main className="login">
-      <h1>Catalog de note</h1>
-      <h2>Autentificare</h2>
-      <form onSubmit={submit}>
-        <label>
-          Adresă de e-mail
-          <input name="email" type="email" autoComplete="username" required />
-        </label>
-        <div className="password-field">
-          <label htmlFor="login-password">Parolă</label>
-          <div className="password-control">
-            <input
-              id="login-password"
-              name="password"
-              type={passwordVisible ? 'text' : 'password'}
-              autoComplete="current-password"
-              required
-            />
-            <button
-              type="button"
-              className="password-toggle"
-              aria-controls="login-password"
-              aria-label={passwordVisible ? 'Ascunde parola' : 'Afișează parola'}
-              onClick={() => setPasswordVisible((visible) => !visible)}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" />
-                <circle cx="12" cy="12" r="2.5" />
-                {passwordVisible && <path d="m3 3 18 18" />}
-              </svg>
-            </button>
-          </div>
+    <div className="login-page">
+      <aside className="login-art" aria-hidden="true">
+        <div className="brand-mark">
+          <span className="seal">C</span>Catalog
         </div>
-        <button disabled={busy}>{busy ? 'Se conectează…' : 'Conectează-te'}</button>
-        <ErrorMessage error={error} />
-      </form>
-    </main>
+        <div className="login-hero">
+          <span className="kicker">Registrul notelor · Sesiunea 2025–2026</span>
+          <p className="display">
+            Notele, <em>importate</em> și citite dintr-o privire.
+          </p>
+          <p className="sub">
+            Încarci un CSV cu sute de mii de note, urmărești validarea în timp real și vezi imediat
+            situația pe discipline, grupe și distribuția notelor.
+          </p>
+        </div>
+        <div className="grade-strip">
+          {[
+            [4, 10],
+            [5, 22],
+            [6, 38],
+            [7, 62],
+            [8, 80],
+            [9, 58],
+            [10, 34],
+          ].map(([grade, height], index) => (
+            <span
+              key={grade}
+              className={grade < 5 ? 'fail' : undefined}
+              style={{ '--h': height + '%', '--d': 0.15 + index * 0.07 + 's' }}
+            >
+              {grade}
+            </span>
+          ))}
+        </div>
+      </aside>
+      <main className="login">
+        <div className="login-card">
+          <p className="eyebrow">Bine ai revenit</p>
+          <h1>Catalog de note</h1>
+          <h2>Autentificare</h2>
+          <form onSubmit={submit}>
+            <label>
+              Adresă de e-mail
+              <input name="email" type="email" autoComplete="username" required />
+            </label>
+            <div className="password-field">
+              <label htmlFor="login-password">Parolă</label>
+              <div className="password-control">
+                <input
+                  id="login-password"
+                  name="password"
+                  type={passwordVisible ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-controls="login-password"
+                  aria-label={passwordVisible ? 'Ascunde parola' : 'Afișează parola'}
+                  onClick={() => setPasswordVisible((visible) => !visible)}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" />
+                    <circle cx="12" cy="12" r="2.5" />
+                    {passwordVisible && <path d="m3 3 18 18" />}
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <button disabled={busy}>{busy ? 'Se conectează…' : 'Conectează-te'}</button>
+            <ErrorMessage error={error} />
+          </form>
+          <p className="login-hint">
+            Conturile sunt create de administrator. Profesorii văd doar disciplinele proprii.
+          </p>
+        </div>
+      </main>
+    </div>
   );
 }
 
@@ -95,52 +145,97 @@ function Shell({ user, onLogout }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const admin = user.role === 'ADMIN';
+  const initials = user.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
   return (
-    <>
+    <div className="app">
       <a className="skip" href="#content">
         Deschide conținutul
       </a>
-      <header>
-        <div className="identity">
-          <strong>Catalog de note</strong>
-          <span>
-            {user.name} · {admin ? 'Administrator' : 'Profesor'}
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark">
+            <span className="seal" aria-hidden="true">
+              C
+            </span>
+            Catalog de note
           </span>
+          <small>Registrul notelor</small>
         </div>
         <nav aria-label="Navigare principală">
-          <NavLink to="/imports/new">Importă note</NavLink>
+          <p className="nav-label" aria-hidden="true">
+            Note
+          </p>
+          <NavLink to="/imports/new">
+            <Icon name="upload" />
+            Importă note
+          </NavLink>
           <NavLink to="/imports" end>
+            <Icon name="history" />
             Istoric
           </NavLink>
-          <NavLink to="/reports">Rapoarte</NavLink>
-          <NavLink to="/catalog">Catalog</NavLink>
-          {admin && <NavLink to="/admin">Administrare</NavLink>}
+          <NavLink to="/reports">
+            <Icon name="chart" />
+            Rapoarte
+          </NavLink>
+          <NavLink to="/catalog">
+            <Icon name="book" />
+            Catalog
+          </NavLink>
+          {admin && (
+            <NavLink to="/admin">
+              <Icon name="settings" />
+              Administrare
+            </NavLink>
+          )}
         </nav>
-        <button
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            setError(null);
-            try {
-              await api('/auth/logout', { method: 'POST' });
-              onLogout();
-            } catch (failure) {
-              if (failure.status !== 401) setError(failure);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Deconectează-te
-        </button>
-      </header>
+        <div className="user-card">
+          <div className="who">
+            <span className="avatar" aria-hidden="true">
+              {initials}
+            </span>
+            <div>
+              <strong>{user.name}</strong>
+              <span className="role">{admin ? 'Administrator' : 'Profesor'}</span>
+            </div>
+          </div>
+          <button
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              try {
+                await api('/auth/logout', { method: 'POST' });
+                onLogout();
+              } catch (failure) {
+                if (failure.status !== 401) setError(failure);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Icon name="logout" size={17} />
+            Deconectează-te
+          </button>
+        </div>
+      </aside>
       <main id="content">
         <ErrorMessage error={error} />
-        <Suspense fallback={<p role="status">Se încarcă pagina…</p>}>
+        <Suspense
+          fallback={
+            <p role="status" className="loading">
+              Se încarcă pagina…
+            </p>
+          }
+        >
           <Outlet />
         </Suspense>
       </main>
-    </>
+    </div>
   );
 }
 
@@ -170,13 +265,15 @@ function App() {
 
   if (session.loading)
     return (
-      <main>
-        <p role="status">Se verifică sesiunea…</p>
+      <main className="login">
+        <p role="status" className="loading">
+          Se verifică sesiunea…
+        </p>
       </main>
     );
   if (session.error)
     return (
-      <main>
+      <main className="login">
         <ErrorMessage error={session.error} />
         <button
           onClick={() => {
@@ -230,7 +327,18 @@ function App() {
             path="/admin/*"
             element={admin ? <Administration /> : <p role="alert">Nu ai acces la administrare.</p>}
           />
-          <Route path="*" element={<h1>Pagina nu există</h1>} />
+          <Route
+            path="*"
+            element={
+              <div className="page-head">
+                <div>
+                  <p className="eyebrow">Eroare 404</p>
+                  <h1>Pagina nu există</h1>
+                  <p className="lede">Verifică adresa sau alege o secțiune din meniu.</p>
+                </div>
+              </div>
+            }
+          />
         </Route>
       ) : (
         <Route

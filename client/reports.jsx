@@ -1,11 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { allPages, api, queryString } from './api.js';
 import {
   CursorList,
   Download,
   Fields,
   Filters,
+  PageHead,
   QueryState,
   Table,
   select,
@@ -28,6 +38,60 @@ const labels = {
   distribution: 'Distribuția notelor',
   groups: 'Situația pe grupe',
 };
+const ink = { fail: '#c8432c', pass: '#2e8a74', top: '#b4872f' };
+// Roșu sub 5 (respins), verde pentru promovat, alamă pentru excelent.
+const toneOf = (value, distribution) =>
+  value < 5 ? 'fail' : (distribution ? value === 10 : value >= 8.5) ? 'top' : 'pass';
+
+function ChartTip({ active, payload, label, distribution }) {
+  if (!active || !payload?.length) return null;
+  const item = payload[0].payload;
+  return (
+    <div className="tip">
+      <strong>{distribution ? 'Nota ' + label : label}</strong>
+      <span>
+        {distribution
+          ? 'Număr note: ' + number.format(item.count)
+          : 'Medie: ' +
+            number.format(item.average) +
+            ' · ' +
+            number.format(item.gradeCount) +
+            ' note'}
+      </span>
+    </div>
+  );
+}
+
+function Summary({ items, distribution }) {
+  const total = items.reduce((sum, item) => sum + (distribution ? item.count : item.gradeCount), 0);
+  if (!total) return null;
+  const passed = distribution
+    ? items.filter((item) => item.value >= 5).reduce((sum, item) => sum + item.count, 0) / total
+    : items.reduce((sum, item) => sum + item.passRate * item.gradeCount, 0) / total;
+  const average = distribution
+    ? items.reduce((sum, item) => sum + item.value * item.count, 0) / total
+    : items.reduce((sum, item) => sum + item.average * item.gradeCount, 0) / total;
+  const best = distribution
+    ? items.reduce((top, item) => (item.count > top.count ? item : top)).value
+    : number.format(Math.max(...items.map((item) => item.average)));
+  const facts = [
+    ['Medie ponderată', number.format(average)],
+    ['Note analizate', number.format(total)],
+    ['Rată de promovare', rate.format(passed)],
+    [distribution ? 'Nota cea mai frecventă' : 'Cea mai bună medie', best],
+  ];
+  return (
+    <dl className="summary">
+      {facts.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 const sessionChoices = (sessions) => sessions.map((item) => [item.id, item.code]);
 const disciplineChoices = (items) => items.map((item) => [item.id, item.code + ' · ' + item.name]);
 
@@ -57,8 +121,12 @@ export function Reports() {
   const [type, setType] = useState('disciplines');
   return (
     <>
-      <h1>Rapoarte</h1>
-      <label>
+      <PageHead
+        eyebrow="Analiză"
+        title="Rapoarte"
+        lede="Mediile, promovabilitatea și distribuția notelor, pe discipline și pe grupe."
+      />
+      <label className="report-picker">
         Tip raport
         <select value={type} onChange={(e) => setType(e.target.value)}>
           {Object.entries(labels).map(([key, label]) => (
@@ -125,29 +193,60 @@ function Report({ sessions, disciplines, type }) {
   return (
     <>
       <Filters fields={fields} initial={initial} apply={setFilters} />
-      {!byDiscipline && !filters.disciplineId && <p>Alege o disciplină și aplică filtrele.</p>}
+      {!byDiscipline && !filters.disciplineId && (
+        <p className="empty">Alege o disciplină și aplică filtrele.</p>
+      )}
       <QueryState request={request}>
         {({ items }) => (
           <>
+            {items.length > 0 && <Summary items={items} distribution={distribution} />}
             <Download path={path + '/export' + query} name="raport.csv" />
             {items.length > 0 && (
               <div className="chart" aria-label={labels[type]}>
-                <ResponsiveContainer width="100%" height={320}>
-                  <BarChart data={items} margin={{ bottom: 24 }}>
-                    <CartesianGrid strokeDasharray="4 4" />
-                    <XAxis dataKey={axis} />
+                <ResponsiveContainer width="100%" height={340}>
+                  <BarChart data={items} margin={{ top: 8, right: 16, bottom: 24 }}>
+                    <CartesianGrid strokeDasharray="3 5" vertical={false} />
+                    <XAxis dataKey={axis} tickLine={false} axisLine={{ stroke: '#cdbf9f' }} />
                     <YAxis
                       allowDecimals={!distribution}
                       domain={distribution ? [0, 'auto'] : [0, 10]}
+                      ticks={distribution ? undefined : [0, 2, 4, 6, 8, 10]}
+                      tickLine={false}
+                      axisLine={false}
                     />
-                    <Tooltip />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(180, 135, 47, 0.12)' }}
+                      content={<ChartTip distribution={distribution} />}
+                    />
                     <Bar
                       dataKey={metric}
                       name={distribution ? 'Număr note' : 'Medie'}
-                      fill="#185951"
-                    />
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={56}
+                    >
+                      {items.map((item, index) => (
+                        <Cell
+                          key={index}
+                          fill={ink[toneOf(distribution ? item.value : item.average, distribution)]}
+                        />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
+                <p className="chart-legend" aria-hidden="true">
+                  <span>
+                    <i style={{ background: ink.fail }} />
+                    {distribution ? 'Note sub 5' : 'Medie sub 5'}
+                  </span>
+                  <span>
+                    <i style={{ background: ink.pass }} />
+                    Promovat
+                  </span>
+                  <span>
+                    <i style={{ background: ink.top }} />
+                    {distribution ? 'Nota 10' : 'Medie de cel puțin 8,5'}
+                  </span>
+                </p>
               </div>
             )}
             <Table
@@ -169,8 +268,15 @@ const catalogColumns = [
   ['Student', (item) => item.student.lastName + ' ' + item.student.firstName],
   ['Grupă', (item) => item.student.groupCode],
   ['Disciplină', (item) => item.discipline.name],
-  ['Notă', 'value'],
-  ['Data examenului', 'examDate'],
+  [
+    'Notă',
+    (item) => (
+      <span className={'grade ' + (item.value < 5 ? 'fail' : item.value === 10 ? 'top' : '')}>
+        {item.value}
+      </span>
+    ),
+  ],
+  ['Data examenului', (item) => <span className="mono">{item.examDate}</span>],
 ];
 
 function CatalogSuggestion({ label, value = '', options = [], onChange, maxLength }) {
@@ -383,7 +489,11 @@ function GradeList({ sessions, disciplines }) {
 export function Catalog() {
   return (
     <>
-      <h1>Catalog</h1>
+      <PageHead
+        eyebrow="Registru"
+        title="Catalog"
+        lede="Caută notele pe sesiune, disciplină, grupă sau matricol și exportă rezultatul în CSV."
+      />
       <DataOptions>{(options) => <GradeList {...options} />}</DataOptions>
     </>
   );
